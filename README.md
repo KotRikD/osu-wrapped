@@ -1,6 +1,6 @@
 # osu! Wrapped 2026
 
-**Version 1.1.63** | [Changelog](CHANGELOG.md) | [Detailed guide](docs/FEATURE-GUIDE.md)
+**Version 1.1.64** | [Changelog](CHANGELOG.md) | [Detailed guide](docs/FEATURE-GUIDE.md)
 
 An independent fan app that turns your osu! profile into a 2026 review, an interactive slideshow, and shareable recap cards. Supports osu!, osu!taiko, osu!catch, and osu!mania.
 
@@ -12,7 +12,7 @@ An independent fan app that turns your osu! profile into a 2026 review, an inter
 - Global score, popular-map, mod, genre, and mapper rankings with replay and beatmap viewers.
 - Animated, music-backed slideshow and portrait/landscape recap cards with sharing, image zoom, downloads, and JSON export.
 - A bundled demo for all four modes, with saved statistics and bundled artwork. Demo data opens without OAuth, Neon, or the profile queue; slideshow song previews are bundled too.
-- Persistent profile queuing, resumable loading, shared encrypted caching, and automatic retries when Neon is configured.
+- Persistent profile queuing, resumable loading, shared encrypted caching, automatic retries, and a live-ish public total of unique Wrapped generations when Neon is configured.
 
 ## Run locally
 
@@ -59,6 +59,8 @@ Set private `DATABASE_URL` and `CLUB_TRACKING_SECRET` variables, then apply the 
 | Early-access admin management | [admin-allowlist.sql](scripts/sql/admin-allowlist.sql) |
 
 Run these in the existing Neon database before deploying the corresponding feature. No database is needed for the demo. See [community setup](docs/CLUB-COMMUNITY.md) and the [queue/cache guide](docs/FEATURE-GUIDE.md#persistent-profile-queue-and-shared-cache) for configuration, expiry, and cleanup details.
+
+The public Wraps generated counter counts each account/game-mode review once; Refresh Wrapped does not increase it. It is stored with the persistent queue and refreshed about once a minute. Rerun `scripts/sql/review-queue.sql` to add it.
 
 If Neon becomes unavailable, profiles fall back to the previous staged loader and community percentages show as unavailable. Local request pacing and rate-limit cooldowns continue, but cross-instance coordination is unavailable during the outage.
 
