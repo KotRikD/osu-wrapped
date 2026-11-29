@@ -6,7 +6,7 @@ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 function harness(){
  let options,resolve,reject,requests=0,renders=0,stories=0;
  const notice={innerHTML:''},globalCalls=[];
- const context=vm.createContext({data:null,mode:'osu',modeChosen:true,connected:true,loading:false,liveLoading:false,liveData:null,liveClient:null,crypto:{randomUUID:()=>'12345678-1234-1234-1234-123456789abc'},liveMode:'osu',liveError:'',error:'',statsView:'user',scrollAfterLoad:true,tagProgress:null,waitingProgress:null,detailsProgress:null,loadPhase:'core',globalErrors:new Set(),
+ const context=vm.createContext({AbortController,essentialsOnly:false,loadingUpgrade:false,data:null,mode:'osu',modeChosen:true,connected:true,loading:false,liveLoading:false,liveData:null,liveClient:null,crypto:{randomUUID:()=>'12345678-1234-1234-1234-123456789abc'},liveMode:'osu',liveError:'',error:'',statsView:'user',scrollAfterLoad:true,tagProgress:null,waitingProgress:null,detailsProgress:null,loadPhase:'core',globalErrors:new Set(),
   loadReview:opts=>{requests++;options=opts;return new Promise((res,rej)=>{resolve=res;reject=rej;});},
   canViewWrapped:()=>true,completionSound:{play:()=>{}},render:()=>{renders++;},scrollToStats:()=>{},firstExperience:()=>true,startExperience:()=>{stories++;},window:{localStorage:{}},
   demo:mode=>({demo:true,mode,user:{username:'Demo'}}),escape:value=>String(value),document:{querySelector:selector=>selector==='[data-background-wrapped]'?notice:null},

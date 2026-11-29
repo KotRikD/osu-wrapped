@@ -147,8 +147,8 @@ export async function createLandscapeRecap(data,assets){
   if(medalData){text(rarityText(medalData.rarityPercent)+' of Osekai-tracked users · current estimate',medalX,923,16,muted,400,medalWidth);text('Earned '+dateLabel(medalData.earnedAt)+' · Source: osekai.net',medalX,957,15,muted,400,medalWidth);}
   if(rows.length){
    box(64,1016,2272,206,'#202934');text('YOUR AVERAGE BEATMAP',88,1049,17,blue,700,1600);right(data.beatmapAverages.total+' selected scores',2312,1049,16,muted,400,350);
-   const width=2224/rows.length;rows.forEach((row,i)=>{const x=88+i*width;text(row.label,x,1084,15,muted,500,width-20);text(row.adjusted,x,1125,32,blue,700,width-20);text('Base: '+row.base,x,1156,16,muted,400,width-20);text(row.count+' scores',x,1182,14,muted,400,width-20);});
-   text('Mod-adjusted values / unweighted means / coverage varies by metric',88,1206,12,muted,400,2200);
+   const width=2224/rows.length;rows.forEach((row,i)=>{const x=88+i*width;text(row.label,x,1084,15,muted,500,width-20);text(data.essentialsOnly?row.base:row.adjusted,x,1125,32,blue,700,width-20);if(!data.essentialsOnly)text('Base: '+row.base,x,1156,16,muted,400,width-20);text(row.count+' scores',x,1182,14,muted,400,width-20);});
+   text(data.essentialsOnly?'Base values / unweighted means / coverage varies by metric':'Mod-adjusted values / unweighted means / coverage varies by metric',88,1206,12,muted,400,2200);
   }
  }
  if(hasSkillsets){

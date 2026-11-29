@@ -2,6 +2,14 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.14 updates
+
+- Check queue positions every 10 to 60 seconds depending on position, reducing requests for users farther from the front.
+
+## v1.2.13 updates
+
+- Add an optional essentials-only Wrap while queued. Keep club assignments and base beatmap stats, and load community tags and mod-adjusted stats later.
+
 ## v1.2.12 updates
 
 - Keep the worldwide Wrap counter visible with its last loaded value while exploring the demo.

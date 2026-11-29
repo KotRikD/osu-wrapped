@@ -2,18 +2,20 @@ import {reportDatabaseStatus} from './database-status.js';
 const modes=['osu','taiko','fruits','mania'];
 export function validReview(value){return value&&Number.isSafeInteger(value.user?.id)&&value.user.id>0&&typeof value.user.username==='string'&&modes.includes(value.mode)&&Number.isInteger(value.sampleCount)&&value.sampleCount>=0&&value.sampleCount<=200&&['top','months','mappers','artists'].every(key=>Array.isArray(value[key]));}
 const pause=(ms,signal)=>new Promise((resolve,reject)=>{if(signal?.aborted){reject(signal.reason);return;}const stop=()=>{clearTimeout(timer);reject(signal.reason);};const timer=setTimeout(()=>{signal?.removeEventListener('abort',stop);resolve();},ms);signal?.addEventListener('abort',stop,{once:true});});
-export async function loadReview({url,queueClient=null,signal=null,fetchImpl=fetch,prepare=async()=>{},onProgress=()=>{},onQueue=()=>{},now=Date.now,sleep=pause}={}){
+export async function loadReview({url,queueClient=null,essentialChoice=()=>false,onDetailChoice=()=>{},signal=null,fetchImpl=fetch,prepare=async()=>{},onProgress=()=>{},onQueue=()=>{},now=Date.now,sleep=pause}={}){
  async function retry(operation,phase){let attempts=0;for(;;){try{signal?.throwIfAborted();return await operation();}catch(error){signal?.throwIfAborted();if([400,401,403,409].includes(error.status))throw error;
   const delay=Math.max(Math.min(60000,5000*2**Math.min(attempts++,4)),Number.isFinite(error.retryAt)?error.retryAt-now():0);
   onProgress('waiting',{phase,message:error.message||'Waiting for services or API allowance.',until:now()+delay});await sleep(delay,signal);signal?.throwIfAborted();onProgress(phase);
  }}}
+ let essentialMode=null;
  async function get(stage,selectedMode){const endpoint=new URL(url,'https://wrapped.invalid');endpoint.searchParams.set('stage',stage);if(queueClient)endpoint.searchParams.set('client',queueClient);if(selectedMode)endpoint.searchParams.set('mode',selectedMode);
   for(;;){
+  if(essentialMode??essentialChoice())endpoint.searchParams.set('detail','essential');else endpoint.searchParams.delete('detail');
   const response=await fetchImpl(endpoint.pathname+endpoint.search,{cache:'no-store',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(30000)]):AbortSignal.timeout(30000)});let body;try{body=await response.json();}catch{throw Error('Incomplete server response.');}
   reportDatabaseStatus(response,body);
   if(response.status===202&&['queued','processing'].includes(body.queue?.status)){
    onQueue(body.queue.status);
-   const phase=stage==='full'?'details':stage,seconds=Math.max(3,Math.min(30,Number(body.queue.retryAfter)||10));
+   const phase=stage==='full'?'details':stage,seconds=Math.max(3,Math.min(60,Number(body.queue.retryAfter)||10));
    const message=body.queue.status==='processing'?'Your profile is already being prepared.': 'You are currently number '+Math.max(1,Number(body.queue.position)||1)+' in the profile queue.';
    onProgress('waiting',{phase,message,queue:true,total:Number.isFinite(body.queue.total)?body.queue.total:null,position:body.queue.status==='queued'?Math.max(1,Number(body.queue.position)||1):null,until:now()+seconds*1000});await sleep(seconds*1000,signal);signal?.throwIfAborted();onProgress(phase);continue;
   }
@@ -23,9 +25,10 @@ export async function loadReview({url,queueClient=null,signal=null,fetchImpl=fet
  }
  const pending=message=>Object.assign(Error(message),{retryAt:now()+60000});
  onProgress('core');let core=await retry(async()=>{const value=await get('core');if(value.sampleCount===0&&value.mapping?.status!=='ready')throw pending('Mapping eligibility is not ready.');return value;},'core');
+ essentialMode=Boolean(core.essentialsOnly);onDetailChoice(essentialMode);
  const tagsComplete=value=>value.sampleCount===0||(value.skillsets?.total===value.sampleCount&&Number.isInteger(value.skillsets.checked)&&value.skillsets.checked===value.sampleCount);
- onProgress('tags',{checked:core.skillsets?.checked||0,total:core.sampleCount});
- while(!tagsComplete(core)){
+ if(!essentialMode)onProgress('tags',{checked:core.skillsets?.checked||0,total:core.sampleCount});
+ while(!essentialMode&&!tagsComplete(core)){
   core=await retry(async()=>{const value=await get('tags',core.mode);if(value.user.id!==core.user.id||value.sampleCount!==core.sampleCount)throw Object.assign(Error('Your score selection changed. Please reload the page.'),{status:409});
    const checked=value.skillsets?.checked;if(!Number.isInteger(checked)||checked<=(core.skillsets?.checked||0)||checked>core.sampleCount||value.skillsets.total!==core.sampleCount)throw pending('User tags are still loading.');return value;},'tags');
   onProgress('tags',{checked:core.skillsets.checked,total:core.sampleCount});
@@ -35,7 +38,7 @@ export async function loadReview({url,queueClient=null,signal=null,fetchImpl=fet
   value=await retry(()=>get('full',core.mode),'details');
   if(value.user.id!==core.user.id||value.sampleCount!==core.sampleCount)throw Object.assign(Error('Your score selection changed. Please reload the page.'),{status:409});
   const status=value.loadingStatus;
-  if(status?.complete===true){value={...value,skillsets:tagsComplete(value)?value.skillsets:core.skillsets};break;}
+  if(status?.complete===true){value={...value,skillsets:value.essentialsOnly||tagsComplete(value)?value.skillsets:core.skillsets};break;}
   const checks=Array.isArray(status?.checks)?status.checks:[];
   onProgress('details',{checks});
   const progress=JSON.stringify(checks.map(check=>[check.name,check.complete,check.checked,check.total]));stalled=progress===previousProgress?stalled+1:0;previousProgress=progress;

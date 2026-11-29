@@ -18,6 +18,8 @@ import {artistImage} from './artist-images.mjs';
 import {imageBytes,callbackUrl,sessionValid,stateValid} from './hardening.mjs';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {seal,unseal,cookie,cookies} from './security.mjs';
+import {skillsetSummary} from '../../../src/skillsets.js';
+import {beatmapAverages} from '../../../src/beatmap-averages.js';
 import {summarize} from '../../../src/summary.js';
 const json=(statusCode,body,extra={})=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...extra},body:JSON.stringify(body)});
 const redirect=(to,setCookies=[])=>({statusCode:302,headers:{Location:to,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'},multiValueHeaders:{'Set-Cookie':setCookies},body:''});
@@ -197,7 +199,7 @@ async function handleRequest(event,now){
   if(event.headers.origin!==callbackUrl(process.env.OSU_REDIRECT_URI).origin)return json(403,{error:'Invalid origin'});
   const mode=event.queryStringParameters?.mode;if(!['osu','taiko','fruits','mania'].includes(mode))return json(400,{error:'Invalid game mode'});
   const userId=await identity();if(!userId)return json(401,{error:'Sign in again to refresh your Wrapped.'});
-  await reviewQueue.refresh(userId,mode);
+  await reviewQueue.refresh(userId,mode,event.queryStringParameters?.upgrade==='1');
   const refreshToken=seal({kind:'review-refresh',userId,mode,nonce:randomBytes(16).toString('hex'),exp:Date.now()+86400000});
   return json(200,{refreshToken});
  }
@@ -214,6 +216,7 @@ async function handleRequest(event,now){
   const session=unseal(jar.ow_session||'');if(!sessionValid(session))return json(401,{error:'Sign in with osu! to generate your Wrapped.'});
   const requestedMode=event.queryStringParameters?.mode;const validModes=['osu','taiko','fruits','mania'];if(requestedMode!==undefined&&!validModes.includes(requestedMode))return json(400,{error:'Invalid game mode'});
   const stage=event.queryStringParameters?.stage;if(stage!==undefined&&!['core','tags','full'].includes(stage))return json(400,{error:'Invalid loading stage'});
+  const essentials=event.queryStringParameters?.detail==='essential';
   const queueClient=event.queryStringParameters?.client;
   if(queueClient!==undefined&&!/^[a-f0-9-]{36}$/.test(queueClient))return json(400,{error:'Invalid queue client'});
   let freshKey='';
@@ -234,16 +237,31 @@ async function handleRequest(event,now){
     return json(200,review);
    }
   }
-  const generate=async({checkedTags,checkedAttributes})=>{
+  let upgradeScores;
+  const generate=async({checkedTags,checkedAttributes,upgrade})=>{
+  if(upgrade){
+   const {upgradeScores:scores,...review}=upgrade;
+   const mode=review.mode;
+   const tagged=stage==='tags'?await enrichSkillsetTags(scores,mode,session.token,checkedTags):restoreSkillsets(scores,mode,checkedTags);
+   const skillsets=skillsetSummary(tagged,mode);
+   const result={...review,essentialsOnly:false,skillsets};
+   delete result.loadingStatus;
+   if(stage==='core'||stage==='tags')return json(200,{...result,loadStage:stage});
+   const adjusted=await enrichBeatmapAttributes(scores,mode,session.token,checkedAttributes);
+   const checks=[{name:'Community user tags',complete:skillsets.checked===review.sampleCount,checked:skillsets.checked,total:review.sampleCount},
+    {name:'Mod-adjusted attributes',complete:adjusted.complete,...adjusted.progress}];
+   return json(200,{...result,beatmapAverages:beatmapAverages(adjusted,mode),loadingStatus:{complete:checks.every(check=>check.complete),checks,retryAfterMs:adjusted.progress.retryAfterMs||1100}});
+  }
   const {user,mode,best}=await reviewCore(session.token,requestedMode,(path,token)=>osu(path,token,Boolean(freshKey)),freshKey);
   if(stage==='core'||stage==='tags'){
-   const selected=stage==='tags'?await enrichSkillsetTags(best,mode,session.token,checkedTags):restoreSkillsets(best,mode,checkedTags);
+   const selected=!essentials&&stage==='tags'?await enrichSkillsetTags(best,mode,session.token,checkedTags):restoreSkillsets(best,mode,checkedTags);
    const summary=summarize(user,selected,mode);
    const mapping=summary.sampleCount===0?await mappingStats(user.id,session.token):{status:'pending'};
-   return json(200,{...summary,mapping,loadStage:stage});
+   return json(200,{...summary,essentialsOnly:essentials,mapping,loadStage:stage});
   }
-  const [enriched,popularBeatmapsets,taggedScores,creditedScores]=await Promise.all([enrichMapDates(best,session.token),globalStats.popularBeatmapsets(mode),enrichSkillsetTags(best,mode,session.token,checkedTags),enrichMapperCredits(best,session.token)]);
-  const withAttributes=await enrichBeatmapAttributes(enriched.map((score,index)=>({...score,beatmap:{...score.beatmap,...(Array.isArray(creditedScores[index]?.beatmap?.owners)?{owners:creditedScores[index].beatmap.owners}:{})},wrappedSkillsets:taggedScores[index]?.wrappedSkillsets})),mode,session.token,checkedAttributes);
+  const [enriched,popularBeatmapsets,taggedScores,creditedScores]=await Promise.all([enrichMapDates(best,session.token),globalStats.popularBeatmapsets(mode),essentials?best:enrichSkillsetTags(best,mode,session.token,checkedTags),enrichMapperCredits(best,session.token)]);
+  const credited=enriched.map((score,index)=>({...score,beatmap:{...score.beatmap,...(Array.isArray(creditedScores[index]?.beatmap?.owners)?{owners:creditedScores[index].beatmap.owners}:{})},wrappedSkillsets:taggedScores[index]?.wrappedSkillsets}));
+  const withAttributes=essentials?credited:await enrichBeatmapAttributes(credited,mode,session.token,checkedAttributes);
   const summary=summarize(user,withAttributes,mode,{popularBeatmapsets});
   const [mapping,medal]=await Promise.all([mappingStats(user.id,session.token),rarestMedal(user.user_achievements)]);
   const medalComplete=!Array.isArray(user.user_achievements)||!user.user_achievements.some(row=>new Date(row.achieved_at).getUTCFullYear()===2026)||Boolean(medal.medalRarityUpdatedAt);
@@ -255,9 +273,22 @@ async function handleRequest(event,now){
    {name:'Medal rarity',complete:medalComplete,retryAfterMs:60000},
    {name:'Community user tags',complete:summary.skillsets.checked===summary.sampleCount,checked:summary.skillsets.checked,total:summary.sampleCount,retryAfterMs:1100}
   ];
-  const unfinished=checks.filter(check=>!check.complete);
-  const loadingStatus={complete:!unfinished.length,checks,retryAfterMs:unfinished.length?Math.min(...unfinished.map(check=>check.retryAfterMs||1100)):0};
-  return json(200,{...summary,loadingStatus,mapping,...medal});
+  if(essentials){
+   for(const field of Object.values(summary.beatmapAverages.metrics))delete field.adjusted;
+   summary.skillsets={status:'skipped',total:summary.sampleCount,checked:0,tagged:0,rows:[]};
+  }
+  const required=essentials?checks.filter(check=>!['Mod-adjusted attributes','Community user tags'].includes(check.name)):checks;
+  const unfinished=required.filter(check=>!check.complete);
+  const loadingStatus={complete:!unfinished.length,checks:required,retryAfterMs:unfinished.length?Math.min(...unfinished.map(check=>check.retryAfterMs||1100)):0};
+  if(essentials&&loadingStatus.complete){
+   // Keep the original selection for a later upgrade in the encrypted server result only.
+   const selected=new Map();
+   for(const score of credited)if(new Date(score.ended_at||score.created_at).getUTCFullYear()===2026)selected.set(String(score.id),score);
+   upgradeScores=[...selected.values()]
+    .map(({id,ended_at,created_at,mods,beatmap,beatmap_id,beatmapset})=>({id,ended_at,created_at,mods,beatmap,beatmap_id,
+     beatmapset:beatmapset&&{id:beatmapset.id,title:beatmapset.title,artist:beatmapset.artist,creator:beatmapset.creator,covers:beatmapset.covers}}));
+  }
+  return json(200,{...summary,essentialsOnly:essentials,loadingStatus,mapping,...medal});
   };
   return await timeBatch({client:queueClient||ticket.job||session.token,stage:stage||'full'},async()=>{
    let response,data=null,progress,previousSize,longRetry=false;
@@ -271,7 +302,7 @@ async function handleRequest(event,now){
     throw error;
    }finally{
     const checkpoint=progress&&progress.checkedTags.size+progress.checkedAttributes.size>previousSize?progress:null;
-    const saved=await reviewQueue.release(ticket,data,checkpoint,longRetry);
+    const saved=await reviewQueue.release(ticket,upgradeScores?{...data,upgradeScores}:data,checkpoint,longRetry);
     if(ticket.status==='active'&&data?.loadingStatus?.complete&&saved?.status!=='unavailable'){
      await updateCompletedCommunities(data);
      response.body=JSON.stringify(data);

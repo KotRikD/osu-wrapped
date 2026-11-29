@@ -70,3 +70,20 @@ test('final skillset map details are preserved instead of overwritten by an earl
  const result=await loadReview({url:'/api/wrapped',fetchImpl:async url=>Response.json(url.includes('stage=full')?final:oldTags)});
  assert.deepEqual(result.data.skillsets.rows[0].maps,final.skillsets.rows[0].maps);
 });
+
+test('choosing essentials during the queue wait skips tag batches on the same ticket',async()=>{
+ const requests=[],phases=[];
+ let essential=false;
+ const skipped={status:'skipped',total:core.sampleCount,checked:0,rows:[]};
+ const result=await loadReview({url:'/api/wrapped',queueClient:'same-client',essentialChoice:()=>essential,
+  onProgress:phase=>phases.push(phase),sleep:async()=>{essential=true;},
+  fetchImpl:async path=>{
+   const query=new URL(path,'https://wrapped.invalid').searchParams;
+   requests.push([query.get('stage'),query.get('detail'),query.get('client')]);
+   if(requests.length===1)return Response.json({queue:{status:'queued',position:2}},{status:202});
+   return Response.json({...full,essentialsOnly:true,skillsets:skipped});
+  }});
+ assert.deepEqual(requests,[['core',null,'same-client'],['core','essential','same-client'],['full','essential','same-client']]);
+ assert.equal(phases.includes('tags'),false);
+ assert.deepEqual(result.data.skillsets,skipped);
+});

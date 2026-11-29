@@ -48,6 +48,18 @@ test('shared cache excludes failed responses, OAuth exchanges and replay downloa
  await api('https://osu.ppy.sh/oauth/token',{method:'POST'});await api('https://osu.ppy.sh/api/v2/scores/1/download');assert.equal(queries,1);assert.equal(calls,3);
 });
 
+test('queue polls slow down at the back and shorten as the same client advances',async()=>{
+ const positions=[100,31,30,16,15,6,5,1];
+ const waits=[];
+ const queue=createReviewQueue({config:()=>cfg,query:async(url,sql)=>sql.startsWith('SELECT wrapped_review_claim')
+  ? [{job:{status:'queued',position:positions.shift()}}]:[{total:100}]});
+ await loadReview({url:'/api/wrapped',queueClient:'same-client',sleep:async ms=>{waits.push(ms);},fetchImpl:async url=>{
+  assert.equal(new URL(url,'https://wrapped.invalid').searchParams.get('client'),'same-client');
+  if(!positions.length)return Response.json(full);
+  return Response.json({queue:await queue.claim(42,'osu','same-client')},{status:202});
+ }});
+ assert.deepEqual(waits,[60000,60000,40000,40000,20000,20000,10000,10000]);
+});
 test('queued profiles poll with a position and remain hidden until admitted and completely prepared',async()=>{
  let coreCalls=0,prepared=false;const progress=[],waits=[];
  const result=await loadReview({url:'/api/wrapped',sleep:async ms=>{waits.push(ms);assert.equal(prepared,false);},onProgress:(phase,value)=>{if(value?.message)progress.push(value.message);},prepare:()=>prepared=true,fetchImpl:async url=>{
@@ -105,4 +117,29 @@ test('completed reviews already containing skillset maps remain cached',async()=
  const saved={...full,skillsets:{...full.skillsets,rows:[{tag:'skillset/jumps',count:1,maps:[{id:9,setId:77,count:1}]}]}};let reads=0;
  const queue=createReviewQueue({config:()=>cfg,query:async()=>{reads++;return [{job:{status:'complete',result:encryptReview(saved,secret)}}];}});
  assert.deepEqual((await queue.claim(42,'osu')).data,saved);assert.equal(reads,1);
+});
+
+test('an essentials upgrade reuses encrypted scores across batches without exposing them on cache hits',async()=>{
+ const essential={...full,essentialsOnly:true,upgradeScores:[{id:22,mods:['DT']}]};
+ let stored=encryptReview(essential,secret);
+ const queue=createReviewQueue({config:()=>cfg,query:async(url,sql,args)=>{
+  if(sql.startsWith('SELECT wrapped_review_claim'))return [{job:{status:'complete',result:stored}}];
+  if(sql.startsWith('SELECT result'))return [{result:stored}];
+  if(sql.startsWith('UPDATE')){assert.equal(args[2],stored);return [{job_key:'retained'}];}
+  stored=args[4];return [{job_key:'saved'}];
+ }});
+ const cached=await queue.claim(42,'osu');
+ assert.equal(cached.data.essentialsOnly,true);
+ assert.equal('upgradeScores' in cached.data,false);
+ assert.equal((await queue.refresh(42,'osu',true)).status,'queued');
+ const ticket={status:'active',budget:'budget',job:'job',worker:'worker'};
+ const progress=await queue.readCheckpoint(ticket);
+ assert.deepEqual(progress.upgrade,essential);
+ progress.checkedTags.set('22:osu',[]);
+ await queue.release(ticket,{loadStage:'tags'},progress);
+ const resumed=await queue.readCheckpoint(ticket);
+ assert.deepEqual(resumed.upgrade,essential);
+ assert.ok(resumed.checkedTags.has('22:osu'));
+ await queue.release(ticket,full);
+ assert.deepEqual(decryptReview(stored,secret),full);
 });

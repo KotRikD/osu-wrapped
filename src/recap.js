@@ -151,18 +151,18 @@ export async function createRecap(data,{layout='portrait'}={}){
   ctx.save();ctx.textAlign='right';text(data.beatmapAverages.total+' selected scores',1112,1878,15,muted,400,280);ctx.restore();
   beatmapAverageRows(data).forEach((row,i)=>{const x=88+(i%4)*258,y=1910+Math.floor(i/4)*95;
    text(row.label,x,y,14,muted,500,240);
-   text(row.adjusted,x,y+30,26,'#8edcff',700,240);
-   text('Base: '+row.base,x,y+51,13,muted,400,240);
+   text(data.essentialsOnly?row.base:row.adjusted,x,y+30,26,'#8edcff',700,240);
+   if(!data.essentialsOnly)text('Base: '+row.base,x,y+51,13,muted,400,240);
    text(row.count+' scores',x,y+69,12,muted,400,240);
   });
   const averageRows=beatmapAverageRows(data),noteColumn=averageRows.length%4;
   if(noteColumn){
    const noteX=88+noteColumn*258,noteY=1910+Math.floor(averageRows.length/4)*95;
-   text('Mod-adjusted values',noteX,noteY+10,13,muted,500,240);
+   text(data.essentialsOnly?'Base values':'Mod-adjusted values',noteX,noteY+10,13,muted,500,240);
    text('Unweighted means',noteX,noteY+32,13,muted,400,240);
    text('Coverage varies',noteX,noteY+54,13,muted,400,240);
    text('by metric',noteX,noteY+72,13,muted,400,240);
-  }else{text('Mod-adjusted values / unweighted means / coverage varies by metric',88,2080,13,muted,400,1024);}
+  }else{text(data.essentialsOnly?'Base values / unweighted means / coverage varies by metric':'Mod-adjusted values / unweighted means / coverage varies by metric',88,2080,13,muted,400,1024);}
   ctx.translate(0,270);
  }
  if(data.skillsets?.rows?.length){

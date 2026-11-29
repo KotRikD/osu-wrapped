@@ -973,3 +973,7 @@ footer .brand .footer-osu-logo{font-family:'Aller Logo',sans-serif;font-weight:7
   text-align:center;
  }
 }
+
+.essential-choice{display:inline-flex;align-items:flex-start;gap:.7rem;max-width:26rem;margin:.6rem auto;padding:.8rem 1rem;text-align:left;border:1px solid currentColor;border-radius:.6rem;cursor:pointer}
+.essential-choice input{flex:none;margin:.2rem 0 0;accent-color:#ff80b4}
+.review-loading .essential-choice small{display:block;margin:.25rem 0 0;line-height:1.45}
