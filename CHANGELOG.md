@@ -2,6 +2,10 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.5 updates
+
+- Log timing for each active generation batch, including API slot waits, response times, and pending checks.
+
 ## v1.2.4 updates
 
 - Alternate API slots between waiting sign-ins and profile generation. Log callback outcomes and completed profiles to track performance during busy periods.

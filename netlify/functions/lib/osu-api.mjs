@@ -1,3 +1,4 @@
+import {beginScheduledCall} from './batch-timing.mjs';
 import {databaseWarning} from './database-diagnostics.mjs';
 import {createSharedOsuFetch} from './shared-osu-cache.mjs';
 import {createHash} from 'node:crypto';
@@ -18,6 +19,7 @@ export function createOsuApi({lane='player',requireSharedBudget=false,fetchImpl=
   const slotDeadline=operation?AbortSignal.timeout(15000):null;
   const signal=slotDeadline&&options.signal?AbortSignal.any([slotDeadline,options.signal]):slotDeadline||options.signal;
   signal?.throwIfAborted();
+  const timing=beginScheduledCall();
   let sentAt=null;
   const previous=tails.get(requestLane)||Promise.resolve();
   let release;
@@ -71,8 +73,10 @@ export function createOsuApi({lane='player',requireSharedBudget=false,fetchImpl=
     const deadline=AbortSignal.timeout(12000);
     fetchOptions.signal=options.signal?AbortSignal.any([options.signal,deadline]):deadline;
    }
+   if(timing)timing.sent=performance.now();
    const result=fetchImpl(url,fetchOptions);release();release=null;
    const response=await result;
+   if(timing)timing.headers=performance.now();
    if(response.status===429){const raw=response.headers.get('retry-after');const seconds=Number(raw);const until=raw&&Number.isFinite(seconds)?now()+Math.max(0,seconds)*1000:Date.parse(raw);cooldown=Math.max(cooldown,Number.isFinite(until)?until:now()+60000);
     if(cfg.databaseUrl&&now()>=databaseRetryAt)try{await query(cfg.databaseUrl,"UPDATE wrapped_api_budget SET next_at=GREATEST(next_at,to_timestamp($2 / 1000.0)) WHERE budget_key=$1",[key,cooldown]);}catch{}
    }
@@ -86,7 +90,7 @@ export function createOsuApi({lane='player',requireSharedBudget=false,fetchImpl=
     });
    }
    throw error;
-  }finally{release?.();}
+  }finally{if(timing)timing.end=performance.now();release?.();}
  }
  return async function osuFetch(input,options={}){
   const url=new URL(String(input));if(url.origin!=='https://osu.ppy.sh'||(!url.pathname.startsWith('/api/v2/')&&url.pathname!=='/oauth/token'))return fetchImpl(input,options);

@@ -1,6 +1,7 @@
 import {enrichMapperCredits} from './mapper-credits.mjs';
 import {releaseSettings} from './release-settings.mjs';
 import {reviewQueue} from './review-queue.mjs';
+import {timeBatch} from './batch-timing.mjs';
 import {reviewCore} from './review-core.mjs';
 import {osuFetch} from './osu-api.mjs';
 import {enrichSkillsetTags} from './skillset-tags.mjs';
@@ -256,9 +257,18 @@ async function handleRequest(event,now){
   const loadingStatus={complete:!unfinished.length,checks,retryAfterMs:unfinished.length?Math.min(...unfinished.map(check=>check.retryAfterMs||1100)):0};
   return json(200,{...summary,loadingStatus,mapping:{...mapping,...(mappingCommunity?{community:mappingCommunity}:{})},...medal,...(clubCommunity?{clubCommunity}:{})});
   };
-  let response;
-  try{response=await generate();return response;}
-  finally{const saved=await reviewQueue.release(ticket,response?.statusCode===200?JSON.parse(response.body):null);if(response&&(ticket.status==='unavailable'||saved?.status==='unavailable'))response.headers={...response.headers,'X-Wrapped-Database-Status':'unavailable'};}
+  return await timeBatch({client:queueClient||ticket.job||session.token,stage:stage||'full'},async()=>{
+   let response,data=null;
+   try{
+    response=await generate();
+    if(response.statusCode===200)data=JSON.parse(response.body);
+   }finally{
+    const saved=await reviewQueue.release(ticket,data);
+    if(response&&(ticket.status==='unavailable'||saved?.status==='unavailable'))
+     response.headers={...response.headers,'X-Wrapped-Database-Status':'unavailable'};
+   }
+   return {response,data};
+  });
 
  }
  return json(404,{error:'Not found'});
