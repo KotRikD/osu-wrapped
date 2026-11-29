@@ -1,40 +1,40 @@
 {
   "year": 2026,
-  "totalSets": 5738,
+  "totalSets": 6419,
   "modes": {
     "osu": {
       "genres": [
         {
           "id": 4,
-          "count": 558
+          "count": 628
         },
         {
           "id": 2,
-          "count": 229
+          "count": 249
         },
         {
           "id": 5,
-          "count": 745
+          "count": 814
         },
         {
           "id": 10,
-          "count": 732
+          "count": 803
         },
         {
           "id": 3,
-          "count": 205
+          "count": 229
         },
         {
           "id": 11,
-          "count": 196
+          "count": 220
         },
         {
           "id": 14,
-          "count": 20
+          "count": 22
         },
         {
           "id": 9,
-          "count": 40
+          "count": 41
         },
         {
           "id": 7,
@@ -42,79 +42,79 @@
         },
         {
           "id": 13,
-          "count": 39
+          "count": 43
         },
         {
           "id": 6,
-          "count": 14
+          "count": 15
         },
         {
           "id": 12,
-          "count": 21
+          "count": 22
         }
       ],
-      "totalSets": 2813,
-      "totalMappers": 1029,
+      "totalSets": 3100,
+      "totalMappers": 1078,
       "top": [
         {
           "userId": 12693713,
           "username": "killian",
-          "count": 34,
+          "count": 36,
           "rank": 1
         },
         {
-          "userId": 1249323,
-          "username": "Hinsvar",
-          "count": 25,
+          "userId": 4452992,
+          "username": "Sotarks",
+          "count": 27,
           "rank": 2
         },
         {
           "userId": 6055351,
           "username": "gazimal",
-          "count": 24,
+          "count": 26,
           "rank": 3
         },
         {
-          "userId": 4452992,
-          "username": "Sotarks",
-          "count": 24,
+          "userId": 1249323,
+          "username": "Hinsvar",
+          "count": 26,
           "rank": 3
         },
         {
           "userId": 33599,
           "username": "Andrea",
-          "count": 21,
+          "count": 23,
           "rank": 5
         },
         {
           "userId": 8688812,
           "username": "Mir",
-          "count": 20,
-          "rank": 6
-        },
-        {
-          "userId": 6149313,
-          "username": "Pata-Mon",
-          "count": 18,
-          "rank": 7
+          "count": 23,
+          "rank": 5
         },
         {
           "userId": 13650508,
           "username": "App",
-          "count": 17,
+          "count": 21,
+          "rank": 7
+        },
+        {
+          "userId": 6149313,
+          "username": "Pata-Mon",
+          "count": 20,
           "rank": 8
         },
         {
-          "userId": 10589721,
-          "username": "Frutiger_",
-          "count": 16,
+          "userId": 3807986,
+          "username": "Shurelia",
+          "count": 18,
           "rank": 9
         },
         {
-          "userId": 10868788,
-          "username": "Noa Himesaka",
+          "userId": 2800253,
+          "username": "fnayR",
           "count": 16,
-          "rank": 9
+          "rank": 10
         }
       ]
     },
@@ -122,114 +122,114 @@
       "genres": [
         {
           "id": 10,
-          "count": 580
+          "count": 650
         },
         {
           "id": 5,
-          "count": 310
+          "count": 356
         },
         {
           "id": 11,
-          "count": 97
+          "count": 110
         },
         {
           "id": 4,
-          "count": 233
+          "count": 257
         },
         {
           "id": 3,
-          "count": 71
+          "count": 86
         },
         {
           "id": 7,
-          "count": 20
+          "count": 21
         },
         {
           "id": 2,
-          "count": 100
+          "count": 116
         },
         {
           "id": 6,
-          "count": 3
+          "count": 4
         },
         {
           "id": 9,
-          "count": 18
+          "count": 19
         },
         {
           "id": 13,
-          "count": 14
+          "count": 16
         },
         {
           "id": 12,
-          "count": 7
+          "count": 8
         },
         {
           "id": 14,
-          "count": 8
+          "count": 9
         }
       ],
-      "totalSets": 1461,
-      "totalMappers": 299,
+      "totalSets": 1652,
+      "totalMappers": 325,
       "top": [
         {
           "userId": 35619347,
           "username": "yakisode",
-          "count": 61,
+          "count": 70,
           "rank": 1
         },
         {
           "userId": 5159715,
           "username": "[-E S I A-]",
-          "count": 58,
+          "count": 62,
           "rank": 2
         },
         {
           "userId": 13069714,
           "username": "Tachibana_",
-          "count": 47,
+          "count": 53,
           "rank": 3
         },
         {
           "userId": 15823344,
           "username": "Ryxliee",
-          "count": 44,
+          "count": 50,
           "rank": 4
         },
         {
           "userId": 10415491,
           "username": "Amasugi",
-          "count": 40,
+          "count": 48,
           "rank": 5
         },
         {
           "userId": 14947043,
           "username": "hz404",
-          "count": 38,
+          "count": 43,
           "rank": 6
-        },
-        {
-          "userId": 5938161,
-          "username": "gaston_2199",
-          "count": 32,
-          "rank": 7
-        },
-        {
-          "userId": 22522738,
-          "username": "Erowdi",
-          "count": 30,
-          "rank": 8
         },
         {
           "userId": 845733,
           "username": "Faputa",
-          "count": 30,
+          "count": 37,
+          "rank": 7
+        },
+        {
+          "userId": 5938161,
+          "username": "gaston_2199",
+          "count": 36,
           "rank": 8
+        },
+        {
+          "userId": 22522738,
+          "username": "Erowdi",
+          "count": 33,
+          "rank": 9
         },
         {
           "userId": 2597417,
           "username": "Jaltzu",
-          "count": 29,
+          "count": 31,
           "rank": 10
         }
       ]
@@ -238,31 +238,31 @@
       "genres": [
         {
           "id": 5,
-          "count": 103
+          "count": 113
         },
         {
           "id": 4,
-          "count": 73
+          "count": 92
         },
         {
           "id": 3,
-          "count": 39
+          "count": 53
         },
         {
           "id": 11,
-          "count": 34
+          "count": 38
         },
         {
           "id": 10,
-          "count": 184
+          "count": 208
         },
         {
           "id": 13,
-          "count": 8
+          "count": 9
         },
         {
           "id": 2,
-          "count": 51
+          "count": 57
         },
         {
           "id": 12,
@@ -282,70 +282,70 @@
         },
         {
           "id": 6,
-          "count": 2
+          "count": 3
         }
       ],
-      "totalSets": 526,
-      "totalMappers": 141,
+      "totalSets": 605,
+      "totalMappers": 155,
       "top": [
         {
-          "userId": 7811952,
-          "username": "Kukkai",
-          "count": 21,
+          "userId": 16352736,
+          "username": "bighzonda",
+          "count": 24,
           "rank": 1
         },
         {
-          "userId": 12498861,
-          "username": "fayew",
-          "count": 17,
+          "userId": 7811952,
+          "username": "Kukkai",
+          "count": 22,
           "rank": 2
         },
         {
           "userId": 4138746,
           "username": "Cielbami",
-          "count": 16,
+          "count": 18,
           "rank": 3
         },
         {
-          "userId": 32159666,
-          "username": "DizzyOracel",
-          "count": 15,
-          "rank": 4
+          "userId": 12498861,
+          "username": "fayew",
+          "count": 18,
+          "rank": 3
         },
         {
-          "userId": 19647032,
-          "username": "kastracja",
-          "count": 14,
+          "userId": 8846762,
+          "username": "4rcheR-",
+          "count": 17,
           "rank": 5
         },
         {
           "userId": 2306637,
           "username": "Secre",
-          "count": 14,
-          "rank": 5
+          "count": 16,
+          "rank": 6
+        },
+        {
+          "userId": 32159666,
+          "username": "DizzyOracel",
+          "count": 15,
+          "rank": 7
+        },
+        {
+          "userId": 19647032,
+          "username": "kastracja",
+          "count": 15,
+          "rank": 7
         },
         {
           "userId": 10674528,
           "username": "Verti",
+          "count": 15,
+          "rank": 7
+        },
+        {
+          "userId": 702598,
+          "username": "Spectator",
           "count": 14,
-          "rank": 5
-        },
-        {
-          "userId": 8846762,
-          "username": "4rcheR-",
-          "count": 13,
-          "rank": 8
-        },
-        {
-          "userId": 16352736,
-          "username": "bighzonda",
-          "count": 13,
-          "rank": 8
-        },
-        {
-          "userId": 8290364,
-          "username": "[ Azu- ]",
-          "count": 12,
           "rank": 10
         }
       ]
@@ -354,27 +354,27 @@
       "genres": [
         {
           "id": 2,
-          "count": 100
+          "count": 117
         },
         {
           "id": 10,
-          "count": 535
+          "count": 609
         },
         {
           "id": 5,
-          "count": 175
+          "count": 207
         },
         {
           "id": 11,
-          "count": 34
+          "count": 37
         },
         {
           "id": 3,
-          "count": 72
+          "count": 84
         },
         {
           "id": 4,
-          "count": 96
+          "count": 108
         },
         {
           "id": 9,
@@ -382,7 +382,7 @@
         },
         {
           "id": 14,
-          "count": 16
+          "count": 18
         },
         {
           "id": 12,
@@ -390,7 +390,7 @@
         },
         {
           "id": 13,
-          "count": 6
+          "count": 7
         },
         {
           "id": 7,
@@ -398,76 +398,76 @@
         },
         {
           "id": 6,
-          "count": 6
+          "count": 7
         }
       ],
-      "totalSets": 1072,
-      "totalMappers": 397,
+      "totalSets": 1226,
+      "totalMappers": 430,
       "top": [
         {
           "userId": 27834381,
           "username": "P45ta",
-          "count": 21,
+          "count": 24,
           "rank": 1
         },
         {
           "userId": 31126430,
           "username": "Pyra-san",
-          "count": 19,
+          "count": 23,
           "rank": 2
         },
         {
           "userId": 8647138,
           "username": "eZmmR",
-          "count": 17,
+          "count": 19,
+          "rank": 3
+        },
+        {
+          "userId": 6185083,
+          "username": "menphiss",
+          "count": 19,
           "rank": 3
         },
         {
           "userId": 29645291,
           "username": "[TCD] Ena-suki",
-          "count": 15,
-          "rank": 4
+          "count": 17,
+          "rank": 5
+        },
+        {
+          "userId": 37783133,
+          "username": "nai_",
+          "count": 17,
+          "rank": 5
         },
         {
           "userId": 23097320,
           "username": "keksikosu",
-          "count": 14,
-          "rank": 5
-        },
-        {
-          "userId": 6185083,
-          "username": "menphiss",
-          "count": 14,
-          "rank": 5
-        },
-        {
-          "userId": 34587251,
-          "username": "-Enma-",
-          "count": 13,
-          "rank": 7
-        },
-        {
-          "userId": 14095291,
-          "username": "AelSan",
-          "count": 13,
+          "count": 16,
           "rank": 7
         },
         {
           "userId": 7418493,
           "username": "Kibitz",
-          "count": 13,
+          "count": 16,
           "rank": 7
         },
         {
-          "userId": 37783133,
-          "username": "nai_",
-          "count": 13,
-          "rank": 7
+          "userId": 34587251,
+          "username": "-Enma-",
+          "count": 15,
+          "rank": 9
+        },
+        {
+          "userId": 11420336,
+          "username": "Savageeeee",
+          "count": 15,
+          "rank": 9
         }
       ]
     }
   },
-  "updatedAt": "2026-10-25T03:51:08.584Z",
+  "updatedAt": "2026-11-29T05:31:04.808Z",
   "source": "osu!",
   "sourceUrl": "https://osu.ppy.sh/beatmapsets?q=ranked%3E%3D2026-01-01%20ranked%3C2027-01-01&s=ranked",
   "coverage": "Currently ranked mapsets with a 2026 ranked date (UTC). Each unique set counts once for its host in each native gamemode it contains. Guest difficulties are not separate set credits."

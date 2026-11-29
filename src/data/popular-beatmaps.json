@@ -1,6 +1,6 @@
 {
   "osu": {
-    "updatedAt": "2026-10-29T06:18:10.562Z",
+    "updatedAt": "2026-11-29T05:31:04.808Z",
     "popularBeatmapsets": [
       {
         "id": 2479183,
@@ -11,7 +11,7 @@
         "artist": "Erika",
         "creator": "Mita",
         "creatorId": 22882379,
-        "plays": 8441180,
+        "plays": 9083204,
         "rankedDate": "2026-01-20T04:47:04Z",
         "cover": "https://assets.ppy.sh/beatmaps/2479183/covers/cover.jpg?1768172625"
       },
@@ -24,7 +24,7 @@
         "artist": "Miley Cyrus",
         "creator": "Mimari",
         "creatorId": 14339830,
-        "plays": 4083446,
+        "plays": 4457657,
         "rankedDate": "2026-03-01T07:45:45Z",
         "cover": "https://assets.ppy.sh/beatmaps/2495916/covers/cover.jpg?1771958689"
       },
@@ -37,9 +37,22 @@
         "artist": "FLORE",
         "creator": "Smoke",
         "creatorId": 10726630,
-        "plays": 3557604,
+        "plays": 3879066,
         "rankedDate": "2026-03-15T16:25:03Z",
         "cover": "https://assets.ppy.sh/beatmaps/2513672/covers/cover.jpg?1772985710"
+      },
+      {
+        "id": 2572861,
+        "genreId": 10,
+        "beatmapId": 5731235,
+        "previewUrl": "https://b.ppy.sh/preview/2572861.mp3",
+        "title": "MONTAGEM BATCHI",
+        "artist": "MXZI, Rushex",
+        "creator": "Kumocha",
+        "creatorId": 10527102,
+        "plays": 3245396,
+        "rankedDate": "2026-08-14T01:23:17Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2572861/covers/cover.jpg?1786064954"
       },
       {
         "id": 2440245,
@@ -50,7 +63,7 @@
         "artist": "Sayfalse, Scythermane, TRXSHBXY",
         "creator": "Mita",
         "creatorId": 22882379,
-        "plays": 2869640,
+        "plays": 3220649,
         "rankedDate": "2026-06-30T05:07:34Z",
         "cover": "https://assets.ppy.sh/beatmaps/2440245/covers/cover.jpg?1782188287"
       },
@@ -63,22 +76,9 @@
         "artist": "Marina and the Diamonds",
         "creator": "Mita",
         "creatorId": 22882379,
-        "plays": 2761845,
+        "plays": 3084459,
         "rankedDate": "2026-05-03T15:24:15Z",
         "cover": "https://assets.ppy.sh/beatmaps/2463569/covers/cover.jpg?1777733995"
-      },
-      {
-        "id": 2499570,
-        "genreId": 5,
-        "beatmapId": 5497462,
-        "previewUrl": "https://b.ppy.sh/preview/2499570.mp3",
-        "title": "Still Into You (Nightcore & Cut Ver.)",
-        "artist": "Paramore",
-        "creator": "aaeky",
-        "creatorId": 11077540,
-        "plays": 2690626,
-        "rankedDate": "2026-02-21T19:23:00Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2499570/covers/cover.jpg?1771093258"
       },
       {
         "id": 2487912,
@@ -89,9 +89,22 @@
         "artist": "3OH!3",
         "creator": "Mita",
         "creatorId": 22882379,
-        "plays": 2689653,
+        "plays": 2941590,
         "rankedDate": "2026-03-22T20:46:33Z",
         "cover": "https://assets.ppy.sh/beatmaps/2487912/covers/cover.jpg?1774063530"
+      },
+      {
+        "id": 2499570,
+        "genreId": 5,
+        "beatmapId": 5497462,
+        "previewUrl": "https://b.ppy.sh/preview/2499570.mp3",
+        "title": "Still Into You (Nightcore & Cut Ver.)",
+        "artist": "Paramore",
+        "creator": "aaeky",
+        "creatorId": 11077540,
+        "plays": 2891650,
+        "rankedDate": "2026-02-21T19:23:00Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2499570/covers/cover.jpg?1771093258"
       },
       {
         "id": 2463664,
@@ -102,7 +115,7 @@
         "artist": "renforshort",
         "creator": "Mimari",
         "creatorId": 14339830,
-        "plays": 2669167,
+        "plays": 2887579,
         "rankedDate": "2026-01-26T00:44:22Z",
         "cover": "https://assets.ppy.sh/beatmaps/2463664/covers/cover.jpg?1767818786"
       },
@@ -115,7 +128,7 @@
         "artist": "you are an angel",
         "creator": "NaPiii_",
         "creatorId": 9849451,
-        "plays": 2425273,
+        "plays": 2688406,
         "rankedDate": "2026-06-06T00:25:11Z",
         "cover": "https://assets.ppy.sh/beatmaps/2513884/covers/cover.jpg?1780611228"
       },
@@ -128,7 +141,7 @@
         "artist": "rusino",
         "creator": "Andrea",
         "creatorId": 33599,
-        "plays": 2178487,
+        "plays": 2409436,
         "rankedDate": "2026-03-04T21:43:58Z",
         "cover": "https://assets.ppy.sh/beatmaps/2514004/covers/cover.jpg?1772054800"
       },
@@ -141,35 +154,9 @@
         "artist": "ShortStumpyEngine",
         "creator": "Basensorex",
         "creatorId": 11655886,
-        "plays": 2100872,
+        "plays": 2312984,
         "rankedDate": "2026-05-09T13:45:42Z",
         "cover": "https://assets.ppy.sh/beatmaps/2506744/covers/cover.jpg?1777821017"
-      },
-      {
-        "id": 2496558,
-        "genreId": 5,
-        "beatmapId": 5488396,
-        "previewUrl": "https://b.ppy.sh/preview/2496558.mp3",
-        "title": "So Am I (Nightcore & Cut Ver.)",
-        "artist": "Ava Max",
-        "creator": "melae",
-        "creatorId": 16105816,
-        "plays": 2014949,
-        "rankedDate": "2026-04-08T21:25:26Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2496558/covers/cover.jpg?1775073996"
-      },
-      {
-        "id": 2446228,
-        "genreId": 5,
-        "beatmapId": 5341661,
-        "previewUrl": "https://b.ppy.sh/preview/2446228.mp3",
-        "title": "bad times (sped up & cut ver.)",
-        "artist": "Jessica Baio",
-        "creator": "Maiev",
-        "creatorId": 10183830,
-        "plays": 2006516,
-        "rankedDate": "2026-01-31T01:03:30Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2446228/covers/cover.jpg?1768233080"
       },
       {
         "id": 2478741,
@@ -180,22 +167,22 @@
         "artist": "Lucky Twice",
         "creator": "Fufla",
         "creatorId": 14367317,
-        "plays": 1990006,
+        "plays": 2261050,
         "rankedDate": "2026-04-21T11:43:56Z",
         "cover": "https://assets.ppy.sh/beatmaps/2478741/covers/cover.jpg?1776123108"
       },
       {
-        "id": 2510616,
-        "genreId": 10,
-        "beatmapId": 5532470,
-        "previewUrl": "https://b.ppy.sh/preview/2510616.mp3",
-        "title": "Ai Dua Em Ve (Cukak Remix) (Agnes Tachyon Low Cortisol Edit) (Cut Ver.)",
-        "artist": "TIA feat. Le Thien Hieu",
-        "creator": "Bloxi",
-        "creatorId": 9022451,
-        "plays": 1985044,
-        "rankedDate": "2026-03-03T02:22:32Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2510616/covers/cover.jpg?1772320588"
+        "id": 2496558,
+        "genreId": 5,
+        "beatmapId": 5488396,
+        "previewUrl": "https://b.ppy.sh/preview/2496558.mp3",
+        "title": "So Am I (Nightcore & Cut Ver.)",
+        "artist": "Ava Max",
+        "creator": "melae",
+        "creatorId": 16105816,
+        "plays": 2195030,
+        "rankedDate": "2026-04-08T21:25:26Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2496558/covers/cover.jpg?1775073996"
       },
       {
         "id": 2494398,
@@ -206,9 +193,35 @@
         "artist": "Katy Perry",
         "creator": "PikAqours",
         "creatorId": 9180442,
-        "plays": 1868540,
+        "plays": 2162129,
         "rankedDate": "2026-05-11T13:22:34Z",
         "cover": "https://assets.ppy.sh/beatmaps/2494398/covers/cover.jpg?1777897504"
+      },
+      {
+        "id": 2446228,
+        "genreId": 5,
+        "beatmapId": 5341661,
+        "previewUrl": "https://b.ppy.sh/preview/2446228.mp3",
+        "title": "bad times (sped up & cut ver.)",
+        "artist": "Jessica Baio",
+        "creator": "Maiev",
+        "creatorId": 10183830,
+        "plays": 2147213,
+        "rankedDate": "2026-01-31T01:03:30Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2446228/covers/cover.jpg?1768233080"
+      },
+      {
+        "id": 2510616,
+        "genreId": 10,
+        "beatmapId": 5532470,
+        "previewUrl": "https://b.ppy.sh/preview/2510616.mp3",
+        "title": "Ai Dua Em Ve (Cukak Remix) (Agnes Tachyon Low Cortisol Edit) (Cut Ver.)",
+        "artist": "TIA feat. Le Thien Hieu",
+        "creator": "Bloxi",
+        "creatorId": 9022451,
+        "plays": 2137225,
+        "rankedDate": "2026-03-03T02:22:32Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2510616/covers/cover.jpg?1772320588"
       },
       {
         "id": 2506803,
@@ -219,7 +232,7 @@
         "artist": "renforshort",
         "creator": "Mimari",
         "creatorId": 14339830,
-        "plays": 1724383,
+        "plays": 1953451,
         "rankedDate": "2026-05-24T20:43:45Z",
         "cover": "https://assets.ppy.sh/beatmaps/2506803/covers/cover.jpg?1779504518"
       },
@@ -232,7 +245,7 @@
         "artist": "Fitz and the Tantrums",
         "creator": "Kujinn",
         "creatorId": 3723568,
-        "plays": 1588238,
+        "plays": 1951973,
         "rankedDate": "2026-07-22T04:04:42Z",
         "cover": "https://assets.ppy.sh/beatmaps/2475962/covers/cover.jpg?1784243645"
       },
@@ -245,7 +258,7 @@
         "artist": "The Living Tombstone",
         "creator": "fetch",
         "creatorId": 29873531,
-        "plays": 1547634,
+        "plays": 1692786,
         "rankedDate": "2026-04-01T04:02:44Z",
         "cover": "https://assets.ppy.sh/beatmaps/2488678/covers/cover.jpg?1773866179"
       },
@@ -258,22 +271,22 @@
         "artist": "FLORE",
         "creator": "Noa Himesaka",
         "creatorId": 10868788,
-        "plays": 1406704,
+        "plays": 1518394,
         "rankedDate": "2026-03-24T01:05:03Z",
         "cover": "https://assets.ppy.sh/beatmaps/2506168/covers/cover.jpg?1773702471"
       },
       {
-        "id": 2490388,
-        "genreId": 4,
-        "beatmapId": 5470471,
-        "previewUrl": "https://b.ppy.sh/preview/2490388.mp3",
-        "title": "AIZO (TV Size)",
-        "artist": "King Gnu",
-        "creator": "Flins",
-        "creatorId": 11119539,
-        "plays": 1387291,
-        "rankedDate": "2026-01-16T18:47:16Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2490388/covers/cover.jpg?1767983660"
+        "id": 2592110,
+        "genreId": 5,
+        "beatmapId": 5850135,
+        "previewUrl": "https://b.ppy.sh/preview/2592110.mp3",
+        "title": "Terranova (Original Radio Mix) (Nightcore & Cut Ver.)",
+        "artist": "Janina",
+        "creator": "Mita",
+        "creatorId": 22882379,
+        "plays": 1484444,
+        "rankedDate": "2026-09-06T02:22:21Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2592110/covers/cover.jpg?1788574475"
       },
       {
         "id": 2401111,
@@ -284,9 +297,22 @@
         "artist": "Rhapsody",
         "creator": "nebuwua",
         "creatorId": 14729352,
-        "plays": 1372829,
+        "plays": 1476626,
         "rankedDate": "2026-03-31T12:42:15Z",
         "cover": "https://assets.ppy.sh/beatmaps/2401111/covers/cover.jpg?1774462411"
+      },
+      {
+        "id": 2490388,
+        "genreId": 4,
+        "beatmapId": 5470471,
+        "previewUrl": "https://b.ppy.sh/preview/2490388.mp3",
+        "title": "AIZO (TV Size)",
+        "artist": "King Gnu",
+        "creator": "Flins",
+        "creatorId": 11119539,
+        "plays": 1465285,
+        "rankedDate": "2026-01-16T18:47:16Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2490388/covers/cover.jpg?1767983660"
       },
       {
         "id": 2448427,
@@ -297,40 +323,14 @@
         "artist": "lumious2",
         "creator": "azumiw",
         "creatorId": 10378085,
-        "plays": 1336269,
+        "plays": 1443045,
         "rankedDate": "2026-01-17T01:43:17Z",
         "cover": "https://assets.ppy.sh/beatmaps/2448427/covers/cover.jpg?1768009040"
-      },
-      {
-        "id": 2554421,
-        "genreId": 11,
-        "beatmapId": 5671885,
-        "previewUrl": "https://b.ppy.sh/preview/2554421.mp3",
-        "title": "Heartless (Cut Ver.)",
-        "artist": "Pythia",
-        "creator": "h6zy",
-        "creatorId": 20793704,
-        "plays": 1228014,
-        "rankedDate": "2026-06-13T00:44:17Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2554421/covers/cover.jpg?1780696546"
-      },
-      {
-        "id": 2530233,
-        "genreId": 5,
-        "beatmapId": 5613048,
-        "previewUrl": "https://b.ppy.sh/preview/2530233.mp3",
-        "title": "made for you (nightcore & cut ver.)",
-        "artist": "renforshort",
-        "creator": "RL34_",
-        "creatorId": 36426443,
-        "plays": 1182827,
-        "rankedDate": "2026-05-09T22:42:28Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2530233/covers/cover.jpg?1777760143"
       }
     ]
   },
   "taiko": {
-    "updatedAt": "2026-10-29T06:18:22.766Z",
+    "updatedAt": "2026-11-29T05:31:04.808Z",
     "popularBeatmapsets": [
       {
         "id": 2479183,
@@ -341,7 +341,7 @@
         "artist": "Erika",
         "creator": "Mita",
         "creatorId": 22882379,
-        "plays": 8441180,
+        "plays": 9083204,
         "rankedDate": "2026-01-20T04:47:04Z",
         "cover": "https://assets.ppy.sh/beatmaps/2479183/covers/cover.jpg?1768172625"
       },
@@ -354,7 +354,7 @@
         "artist": "ShortStumpyEngine",
         "creator": "Basensorex",
         "creatorId": 11655886,
-        "plays": 2100872,
+        "plays": 2312984,
         "rankedDate": "2026-05-09T13:45:42Z",
         "cover": "https://assets.ppy.sh/beatmaps/2506744/covers/cover.jpg?1777821017"
       },
@@ -367,7 +367,7 @@
         "artist": "Rhapsody",
         "creator": "nebuwua",
         "creatorId": 14729352,
-        "plays": 1372829,
+        "plays": 1476626,
         "rankedDate": "2026-03-31T12:42:15Z",
         "cover": "https://assets.ppy.sh/beatmaps/2401111/covers/cover.jpg?1774462411"
       },
@@ -380,7 +380,7 @@
         "artist": "Fitz and the Tantrums",
         "creator": "3mplify",
         "creatorId": 5688171,
-        "plays": 482683,
+        "plays": 494411,
         "rankedDate": "2026-08-04T19:25:07Z",
         "cover": "https://assets.ppy.sh/beatmaps/642607/covers/cover.jpg?1785708063"
       },
@@ -393,7 +393,7 @@
         "artist": "Sewerslvt",
         "creator": "Daycore",
         "creatorId": 5596337,
-        "plays": 351408,
+        "plays": 390108,
         "rankedDate": "2026-03-25T20:43:57Z",
         "cover": "https://assets.ppy.sh/beatmaps/2443939/covers/cover.jpg?1773860585"
       },
@@ -406,7 +406,7 @@
         "artist": "renforshort",
         "creator": "Undead Alice",
         "creatorId": 17415683,
-        "plays": 333306,
+        "plays": 361494,
         "rankedDate": "2026-04-12T17:05:56Z",
         "cover": "https://assets.ppy.sh/beatmaps/2471999/covers/cover.jpg?1775922243"
       },
@@ -419,7 +419,7 @@
         "artist": "ANGUISH, vlad pivo, YARCHE SOLNTSA, ily",
         "creator": "Frenchore",
         "creatorId": 11695793,
-        "plays": 249270,
+        "plays": 330127,
         "rankedDate": "2026-09-02T01:43:33Z",
         "cover": "https://assets.ppy.sh/beatmaps/2421869/covers/cover.jpg?1787768679"
       },
@@ -432,7 +432,7 @@
         "artist": "Beach Bunny",
         "creator": "Mita",
         "creatorId": 22882379,
-        "plays": 242399,
+        "plays": 263693,
         "rankedDate": "2026-03-25T20:25:30Z",
         "cover": "https://assets.ppy.sh/beatmaps/2470141/covers/cover.jpg?1773651195"
       },
@@ -445,9 +445,22 @@
         "artist": "Fisky",
         "creator": "Fisky",
         "creatorId": 8352623,
-        "plays": 182301,
+        "plays": 195478,
         "rankedDate": "2026-02-24T19:43:43Z",
         "cover": "https://assets.ppy.sh/beatmaps/2455736/covers/cover.jpg?1771504970"
+      },
+      {
+        "id": 2445532,
+        "genreId": 9,
+        "beatmapId": 5348838,
+        "previewUrl": "https://b.ppy.sh/preview/2445532.mp3",
+        "title": "overdose",
+        "artist": "tyomnyy prince",
+        "creator": "evadesu",
+        "creatorId": 11869470,
+        "plays": 194362,
+        "rankedDate": "2026-02-02T12:22:35Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2445532/covers/cover.jpg?1769424828"
       },
       {
         "id": 2397080,
@@ -458,9 +471,22 @@
         "artist": "iroha(sasaki)",
         "creator": "Amasugi",
         "creatorId": 10415491,
-        "plays": 139509,
+        "plays": 147474,
         "rankedDate": "2026-02-26T15:05:55Z",
         "cover": "https://assets.ppy.sh/beatmaps/2397080/covers/cover.jpg?1771459062"
+      },
+      {
+        "id": 2539089,
+        "genreId": 10,
+        "beatmapId": 5619630,
+        "previewUrl": "https://b.ppy.sh/preview/2539089.mp3",
+        "title": "Bass Slut (Original Mix) (Sped Up & Cut Ver.)",
+        "artist": "S3RL",
+        "creator": "Tachibana_",
+        "creatorId": 13069714,
+        "plays": 127088,
+        "rankedDate": "2026-07-08T12:24:33Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2539089/covers/cover.jpg?1782850602"
       },
       {
         "id": 2503137,
@@ -471,20 +497,20 @@
         "artist": "Daniel Licht",
         "creator": "keksikosu",
         "creatorId": 23097320,
-        "plays": 112203,
+        "plays": 119106,
         "rankedDate": "2026-05-02T22:42:30Z",
         "cover": "https://assets.ppy.sh/beatmaps/2503137/covers/cover.jpg?1776031752"
       },
       {
         "id": 2431344,
         "genreId": 5,
-        "beatmapId": 5296620,
+        "beatmapId": 5296621,
         "previewUrl": "https://b.ppy.sh/preview/2431344.mp3",
         "title": "Paparazzi (Nightcore & Cut Ver.)",
         "artist": "Lady Gaga",
         "creator": "Slyme",
         "creatorId": 11695793,
-        "plays": 107525,
+        "plays": 119065,
         "rankedDate": "2026-04-25T00:46:22Z",
         "cover": "https://assets.ppy.sh/beatmaps/2431344/covers/cover.jpg?1776461556"
       },
@@ -497,7 +523,7 @@
         "artist": "Bossfight",
         "creator": "PukPow",
         "creatorId": 16407679,
-        "plays": 103943,
+        "plays": 117407,
         "rankedDate": "2026-07-09T16:04:04Z",
         "cover": "https://assets.ppy.sh/beatmaps/2464973/covers/cover.jpg?1782967098"
       },
@@ -510,35 +536,9 @@
         "artist": "mzlff",
         "creator": "Tachibana_",
         "creatorId": 13069714,
-        "plays": 87036,
+        "plays": 95473,
         "rankedDate": "2026-04-04T08:25:48Z",
         "cover": "https://assets.ppy.sh/beatmaps/2464428/covers/cover.jpg?1774502546"
-      },
-      {
-        "id": 2445989,
-        "genreId": 5,
-        "beatmapId": 5351937,
-        "previewUrl": "https://b.ppy.sh/preview/2445989.mp3",
-        "title": "Huo Yuan Jia (Pao Xiao Tu Bo Shu Remix)",
-        "artist": "Jay Chou",
-        "creator": "Crystal",
-        "creatorId": 1646397,
-        "plays": 80140,
-        "rankedDate": "2026-03-05T00:43:22Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2445989/covers/cover.jpg?1771164437"
-      },
-      {
-        "id": 2294669,
-        "genreId": 2,
-        "beatmapId": 5144504,
-        "previewUrl": "https://b.ppy.sh/preview/2294669.mp3",
-        "title": "Faded Winter",
-        "artist": "Shin Yushik",
-        "creator": "Girls Love",
-        "creatorId": 10261883,
-        "plays": 79029,
-        "rankedDate": "2026-08-26T02:02:02Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2294669/covers/cover.jpg?1787402940"
       },
       {
         "id": 2559426,
@@ -549,20 +549,46 @@
         "artist": "shuzeios",
         "creator": "tapperruiii",
         "creatorId": 36301446,
-        "plays": 76880,
+        "plays": 89336,
         "rankedDate": "2026-07-19T15:44:05Z",
         "cover": "https://assets.ppy.sh/beatmaps/2559426/covers/cover.jpg?1783790458"
       },
       {
+        "id": 2294669,
+        "genreId": 2,
+        "beatmapId": 5144504,
+        "previewUrl": "https://b.ppy.sh/preview/2294669.mp3",
+        "title": "Faded Winter",
+        "artist": "Shin Yushik",
+        "creator": "Girls Love",
+        "creatorId": 10261883,
+        "plays": 89076,
+        "rankedDate": "2026-08-26T02:02:02Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2294669/covers/cover.jpg?1787402940"
+      },
+      {
+        "id": 2445989,
+        "genreId": 5,
+        "beatmapId": 5351937,
+        "previewUrl": "https://b.ppy.sh/preview/2445989.mp3",
+        "title": "Huo Yuan Jia (Pao Xiao Tu Bo Shu Remix)",
+        "artist": "Jay Chou",
+        "creator": "Crystal",
+        "creatorId": 1646397,
+        "plays": 85324,
+        "rankedDate": "2026-03-05T00:43:22Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2445989/covers/cover.jpg?1771164437"
+      },
+      {
         "id": 2378815,
         "genreId": 10,
-        "beatmapId": 5748149,
+        "beatmapId": 5744572,
         "previewUrl": "https://b.ppy.sh/preview/2378815.mp3",
         "title": "Black Rose",
         "artist": "BlackY",
         "creator": "velamy",
         "creatorId": 15538779,
-        "plays": 66177,
+        "plays": 75396,
         "rankedDate": "2026-07-22T01:45:25Z",
         "cover": "https://assets.ppy.sh/beatmaps/2378815/covers/cover.jpg?1784079902"
       },
@@ -575,9 +601,22 @@
         "artist": "seatrus",
         "creator": "[-E S I A-]",
         "creatorId": 5159715,
-        "plays": 64644,
+        "plays": 73445,
         "rankedDate": "2026-08-18T16:22:48Z",
         "cover": "https://assets.ppy.sh/beatmaps/2591642/covers/cover.jpg?1786340994"
+      },
+      {
+        "id": 2495770,
+        "genreId": 4,
+        "beatmapId": 5853963,
+        "previewUrl": "https://b.ppy.sh/preview/2495770.mp3",
+        "title": "tsvety",
+        "artist": "tyomnyy prince",
+        "creator": "Daycore",
+        "creatorId": 5596337,
+        "plays": 72602,
+        "rankedDate": "2026-10-16T22:47:43Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2495770/covers/cover.jpg?1791559920"
       },
       {
         "id": 2268702,
@@ -588,7 +627,7 @@
         "artist": "Unprocessed",
         "creator": "Jeff Fuchsional",
         "creatorId": 10938185,
-        "plays": 60027,
+        "plays": 70567,
         "rankedDate": "2026-08-05T07:04:59Z",
         "cover": "https://assets.ppy.sh/beatmaps/2268702/covers/cover.jpg?1785708154"
       },
@@ -601,48 +640,9 @@
         "artist": "Centimillimental",
         "creator": "Isagi Yoichi",
         "creatorId": 2013571,
-        "plays": 58435,
+        "plays": 66384,
         "rankedDate": "2026-05-20T00:43:48Z",
         "cover": "https://assets.ppy.sh/beatmaps/2426582/covers/cover.jpg?1778459509"
-      },
-      {
-        "id": 502545,
-        "genreId": 5,
-        "beatmapId": 1242026,
-        "previewUrl": "https://b.ppy.sh/preview/502545.mp3",
-        "title": "Whole Lotta No's feat. Hatsune Miku",
-        "artist": "PinocchioP",
-        "creator": "AruOtta",
-        "creatorId": 1587976,
-        "plays": 57592,
-        "rankedDate": "2026-07-07T12:44:37Z",
-        "cover": "https://assets.ppy.sh/beatmaps/502545/covers/cover.jpg?1782694303"
-      },
-      {
-        "id": 2312707,
-        "genreId": 10,
-        "beatmapId": 4948524,
-        "previewUrl": "https://b.ppy.sh/preview/2312707.mp3",
-        "title": "Aether Ritual (knibblet Remix)",
-        "artist": "Nog",
-        "creator": "knibblet",
-        "creatorId": 6922240,
-        "plays": 57401,
-        "rankedDate": "2026-03-04T01:06:09Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2312707/covers/cover.jpg?1771887163"
-      },
-      {
-        "id": 2316880,
-        "genreId": 5,
-        "beatmapId": 4960923,
-        "previewUrl": "https://b.ppy.sh/preview/2316880.mp3",
-        "title": "Barairo no Jinsei ~have a Shakin'x2 dance!~",
-        "artist": "Yamamoto Kansuke (CV: Hidaka Rina) / Ootomo Sourin (CV: Katou Emiri)",
-        "creator": "Garden",
-        "creatorId": 2849992,
-        "plays": 57082,
-        "rankedDate": "2026-06-08T13:23:23Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2316880/covers/cover.jpg?1780215382"
       },
       {
         "id": 2548932,
@@ -653,14 +653,14 @@
         "artist": "Koji Kondo",
         "creator": "doops",
         "creatorId": 22748140,
-        "plays": 55372,
+        "plays": 62666,
         "rankedDate": "2026-09-07T16:03:26Z",
         "cover": "https://assets.ppy.sh/beatmaps/2548932/covers/cover.jpg?1788187068"
       }
     ]
   },
   "fruits": {
-    "updatedAt": "2026-10-29T06:18:34.980Z",
+    "updatedAt": "2026-11-29T05:31:04.808Z",
     "popularBeatmapsets": [
       {
         "id": 2506744,
@@ -671,7 +671,7 @@
         "artist": "ShortStumpyEngine",
         "creator": "Basensorex",
         "creatorId": 11655886,
-        "plays": 2100872,
+        "plays": 2312984,
         "rankedDate": "2026-05-09T13:45:42Z",
         "cover": "https://assets.ppy.sh/beatmaps/2506744/covers/cover.jpg?1777821017"
       },
@@ -684,7 +684,7 @@
         "artist": "you are an angel",
         "creator": "Ditzy Doo",
         "creatorId": 10827686,
-        "plays": 398782,
+        "plays": 435223,
         "rankedDate": "2026-06-10T10:03:57Z",
         "cover": "https://assets.ppy.sh/beatmaps/2514626/covers/cover.jpg?1780437027"
       },
@@ -697,7 +697,7 @@
         "artist": "Sewerslvt",
         "creator": "Daycore",
         "creatorId": 5596337,
-        "plays": 351408,
+        "plays": 390108,
         "rankedDate": "2026-03-25T20:43:57Z",
         "cover": "https://assets.ppy.sh/beatmaps/2443939/covers/cover.jpg?1773860585"
       },
@@ -710,7 +710,7 @@
         "artist": "renforshort",
         "creator": "Undead Alice",
         "creatorId": 17415683,
-        "plays": 333306,
+        "plays": 361494,
         "rankedDate": "2026-04-12T17:05:56Z",
         "cover": "https://assets.ppy.sh/beatmaps/2471999/covers/cover.jpg?1775922243"
       },
@@ -723,7 +723,7 @@
         "artist": "MisoilePunch",
         "creator": "Kukkai",
         "creatorId": 7811952,
-        "plays": 159566,
+        "plays": 168908,
         "rankedDate": "2026-01-25T15:04:14Z",
         "cover": "https://assets.ppy.sh/beatmaps/1651890/covers/cover.jpg?1768919022"
       },
@@ -736,7 +736,7 @@
         "artist": "UNDEAD CORPORATION",
         "creator": "maikayuii",
         "creatorId": 27370842,
-        "plays": 144675,
+        "plays": 160920,
         "rankedDate": "2026-04-01T06:02:51Z",
         "cover": "https://assets.ppy.sh/beatmaps/2466732/covers/cover.jpg?1774209549"
       },
@@ -749,7 +749,7 @@
         "artist": "Good Kid",
         "creator": "Linlime",
         "creatorId": 14438535,
-        "plays": 135025,
+        "plays": 145060,
         "rankedDate": "2026-03-01T12:02:33Z",
         "cover": "https://assets.ppy.sh/beatmaps/2495168/covers/cover.jpg?1771622498"
       },
@@ -762,20 +762,20 @@
         "artist": "Daniel Licht",
         "creator": "keksikosu",
         "creatorId": 23097320,
-        "plays": 112203,
+        "plays": 119106,
         "rankedDate": "2026-05-02T22:42:30Z",
         "cover": "https://assets.ppy.sh/beatmaps/2503137/covers/cover.jpg?1776031752"
       },
       {
         "id": 2464973,
         "genreId": 10,
-        "beatmapId": 5515686,
+        "beatmapId": 5608028,
         "previewUrl": "https://b.ppy.sh/preview/2464973.mp3",
         "title": "Milky Ways",
         "artist": "Bossfight",
         "creator": "PukPow",
         "creatorId": 16407679,
-        "plays": 103943,
+        "plays": 117407,
         "rankedDate": "2026-07-09T16:04:04Z",
         "cover": "https://assets.ppy.sh/beatmaps/2464973/covers/cover.jpg?1782967098"
       },
@@ -788,7 +788,7 @@
         "artist": "Lemonade Factory",
         "creator": "tomatas95",
         "creatorId": 11403815,
-        "plays": 95085,
+        "plays": 106249,
         "rankedDate": "2026-08-02T11:44:20Z",
         "cover": "https://assets.ppy.sh/beatmaps/2439455/covers/cover.jpg?1782132420"
       },
@@ -801,7 +801,7 @@
         "artist": "Jeff Williams feat. Casey Lee Williams",
         "creator": "Verti",
         "creatorId": 10674528,
-        "plays": 94537,
+        "plays": 102079,
         "rankedDate": "2026-04-10T00:44:07Z",
         "cover": "https://assets.ppy.sh/beatmaps/2312480/covers/cover.jpg?1774569609"
       },
@@ -814,7 +814,7 @@
         "artist": "CRIM3S",
         "creator": "fayew",
         "creatorId": 12498861,
-        "plays": 90943,
+        "plays": 93058,
         "rankedDate": "2026-02-23T18:41:13Z",
         "cover": "https://assets.ppy.sh/beatmaps/2485027/covers/cover.jpg?1771237826"
       },
@@ -827,7 +827,7 @@
         "artist": "Jay Chou",
         "creator": "Crystal",
         "creatorId": 1646397,
-        "plays": 80140,
+        "plays": 85324,
         "rankedDate": "2026-03-05T00:43:22Z",
         "cover": "https://assets.ppy.sh/beatmaps/2445989/covers/cover.jpg?1771164437"
       },
@@ -840,7 +840,7 @@
         "artist": "ta1lsd0ll",
         "creator": "siIver",
         "creatorId": 13334570,
-        "plays": 72733,
+        "plays": 77091,
         "rankedDate": "2026-04-15T00:43:59Z",
         "cover": "https://assets.ppy.sh/beatmaps/2420592/covers/cover.jpg?1775497540"
       },
@@ -853,7 +853,7 @@
         "artist": "Feint",
         "creator": "-Enma-",
         "creatorId": 34587251,
-        "plays": 65384,
+        "plays": 71639,
         "rankedDate": "2026-05-05T11:05:59Z",
         "cover": "https://assets.ppy.sh/beatmaps/2436239/covers/cover.jpg?1777297546"
       },
@@ -866,22 +866,9 @@
         "artist": "Centimillimental",
         "creator": "Isagi Yoichi",
         "creatorId": 2013571,
-        "plays": 58435,
+        "plays": 66384,
         "rankedDate": "2026-05-20T00:43:48Z",
         "cover": "https://assets.ppy.sh/beatmaps/2426582/covers/cover.jpg?1778459509"
-      },
-      {
-        "id": 2258064,
-        "genreId": 12,
-        "beatmapId": 5359695,
-        "previewUrl": "https://b.ppy.sh/preview/2258064.mp3",
-        "title": "Valse Irritation d'apres Nokia",
-        "artist": "Marc-Andre Hamelin",
-        "creator": "fayew",
-        "creatorId": 12498861,
-        "plays": 54822,
-        "rankedDate": "2026-01-21T13:43:37Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2258064/covers/cover.jpg?1768619468"
       },
       {
         "id": 2381013,
@@ -892,7 +879,7 @@
         "artist": "ONE OK ROCK",
         "creator": "mieldeprairie",
         "creatorId": 19290397,
-        "plays": 54781,
+        "plays": 60235,
         "rankedDate": "2026-02-10T20:21:50Z",
         "cover": "https://assets.ppy.sh/beatmaps/2381013/covers/cover.jpg?1770062974"
       },
@@ -905,9 +892,35 @@
         "artist": "solfa feat. nao",
         "creator": "girls kissing",
         "creatorId": 10060797,
-        "plays": 52404,
+        "plays": 58712,
         "rankedDate": "2026-07-24T21:05:04Z",
         "cover": "https://assets.ppy.sh/beatmaps/2496007/covers/cover.jpg?1783950056"
+      },
+      {
+        "id": 2572357,
+        "genreId": 10,
+        "beatmapId": 5858116,
+        "previewUrl": "https://b.ppy.sh/preview/2572357.mp3",
+        "title": "Newlove",
+        "artist": "Sewerslvt",
+        "creator": "Daycore",
+        "creatorId": 5596337,
+        "plays": 57919,
+        "rankedDate": "2026-09-22T17:43:53Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2572357/covers/cover.jpg?1789466026"
+      },
+      {
+        "id": 2258064,
+        "genreId": 12,
+        "beatmapId": 5359695,
+        "previewUrl": "https://b.ppy.sh/preview/2258064.mp3",
+        "title": "Valse Irritation d'apres Nokia",
+        "artist": "Marc-Andre Hamelin",
+        "creator": "fayew",
+        "creatorId": 12498861,
+        "plays": 57081,
+        "rankedDate": "2026-01-21T13:43:37Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2258064/covers/cover.jpg?1768619468"
       },
       {
         "id": 2501801,
@@ -918,7 +931,7 @@
         "artist": "JOYLESS",
         "creator": "Ryxliee",
         "creatorId": 15823344,
-        "plays": 47554,
+        "plays": 50423,
         "rankedDate": "2026-02-28T15:03:41Z",
         "cover": "https://assets.ppy.sh/beatmaps/2501801/covers/cover.jpg?1771629918"
       },
@@ -931,35 +944,35 @@
         "artist": "Tanza3D",
         "creator": "Znow",
         "creatorId": 15513303,
-        "plays": 46839,
+        "plays": 49080,
         "rankedDate": "2026-03-03T21:42:23Z",
         "cover": "https://assets.ppy.sh/beatmaps/2506607/covers/cover.jpg?1771865896"
       },
       {
-        "id": 2572357,
-        "genreId": 10,
-        "beatmapId": 5858116,
-        "previewUrl": "https://b.ppy.sh/preview/2572357.mp3",
-        "title": "Newlove",
-        "artist": "Sewerslvt",
-        "creator": "Daycore",
-        "creatorId": 5596337,
-        "plays": 44262,
-        "rankedDate": "2026-09-22T17:43:53Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2572357/covers/cover.jpg?1789466026"
+        "id": 2508953,
+        "genreId": 4,
+        "beatmapId": 5686532,
+        "previewUrl": "https://b.ppy.sh/preview/2508953.mp3",
+        "title": "A Match Into Water",
+        "artist": "Pierce The Veil",
+        "creator": "Roupus",
+        "creatorId": 11117670,
+        "plays": 48411,
+        "rankedDate": "2026-10-28T12:25:33Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2508953/covers/cover.jpg?1792274667"
       },
       {
-        "id": 2524788,
+        "id": 2464354,
         "genreId": 10,
-        "beatmapId": 5577814,
-        "previewUrl": "https://b.ppy.sh/preview/2524788.mp3",
-        "title": "Ai Dua Em Ve (Cukak Remix) (Agnes Tachyon Low Cortisol Edit) (Cut Ver.)",
-        "artist": "TIA feat. Le Thien Hieu",
-        "creator": "Nelly",
-        "creatorId": 4741164,
-        "plays": 43792,
-        "rankedDate": "2026-04-03T23:05:19Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2524788/covers/cover.jpg?1774645968"
+        "beatmapId": 5393647,
+        "previewUrl": "https://b.ppy.sh/preview/2464354.mp3",
+        "title": "DIA DELICIA",
+        "artist": "NAKAMA & Mc Staff",
+        "creator": "FruktoLove",
+        "creatorId": 8417087,
+        "plays": 47631,
+        "rankedDate": "2026-01-25T08:22:46Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2464354/covers/cover.jpg?1768643843"
       },
       {
         "id": 2330664,
@@ -970,27 +983,14 @@
         "artist": "cosMo@BousouP feat. Hatsune Miku",
         "creator": "Mochi -",
         "creatorId": 20424806,
-        "plays": 42206,
+        "plays": 45923,
         "rankedDate": "2026-02-19T13:06:44Z",
         "cover": "https://assets.ppy.sh/beatmaps/2330664/covers/cover.jpg?1770899374"
-      },
-      {
-        "id": 2516429,
-        "genreId": 4,
-        "beatmapId": 5553710,
-        "previewUrl": "https://b.ppy.sh/preview/2516429.mp3",
-        "title": "GRIM (Nightcore & Cut Ver.)",
-        "artist": "FLORE",
-        "creator": "Undead Alice",
-        "creatorId": 17415683,
-        "plays": 39773,
-        "rankedDate": "2026-05-17T01:44:17Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2516429/covers/cover.jpg?1778359984"
       }
     ]
   },
   "mania": {
-    "updatedAt": "2026-10-29T06:18:42.714Z",
+    "updatedAt": "2026-11-29T05:31:04.808Z",
     "popularBeatmapsets": [
       {
         "id": 2506744,
@@ -1001,7 +1001,7 @@
         "artist": "ShortStumpyEngine",
         "creator": "Basensorex",
         "creatorId": 11655886,
-        "plays": 2100872,
+        "plays": 2312984,
         "rankedDate": "2026-05-09T13:45:42Z",
         "cover": "https://assets.ppy.sh/beatmaps/2506744/covers/cover.jpg?1777821017"
       },
@@ -1014,7 +1014,7 @@
         "artist": "ANGUISH, EXILED & elfass",
         "creator": "keksikosu",
         "creatorId": 23097320,
-        "plays": 639810,
+        "plays": 702792,
         "rankedDate": "2026-01-01T16:20:59Z",
         "cover": "https://assets.ppy.sh/beatmaps/2182214/covers/cover.jpg?1766580444"
       },
@@ -1027,7 +1027,7 @@
         "artist": "Altermis & takehirotei & Violet Delta",
         "creator": "tapperruiii",
         "creatorId": 36301446,
-        "plays": 487388,
+        "plays": 542036,
         "rankedDate": "2026-03-03T00:03:17Z",
         "cover": "https://assets.ppy.sh/beatmaps/2473122/covers/cover.jpg?1771867700"
       },
@@ -1040,7 +1040,7 @@
         "artist": "Imperial Circus Dead Decadence",
         "creator": "Sayuka",
         "creatorId": 11322604,
-        "plays": 415171,
+        "plays": 450757,
         "rankedDate": "2026-04-12T17:43:03Z",
         "cover": "https://assets.ppy.sh/beatmaps/2348607/covers/cover.jpg?1774558514"
       },
@@ -1053,7 +1053,7 @@
         "artist": "2hollis",
         "creator": "Concepte",
         "creatorId": 18563362,
-        "plays": 318164,
+        "plays": 353354,
         "rankedDate": "2026-04-20T19:25:29Z",
         "cover": "https://assets.ppy.sh/beatmaps/2532288/covers/cover.jpg?1776105807"
       },
@@ -1066,7 +1066,7 @@
         "artist": "EBIMAYO",
         "creator": "Lleethenoob",
         "creatorId": 22462348,
-        "plays": 304376,
+        "plays": 330359,
         "rankedDate": "2026-03-02T16:42:39Z",
         "cover": "https://assets.ppy.sh/beatmaps/2452954/covers/cover.jpg?1771792162"
       },
@@ -1079,22 +1079,9 @@
         "artist": "TIA feat. Le Thien Hieu",
         "creator": "Slowpoke104",
         "creatorId": 23633474,
-        "plays": 293666,
+        "plays": 310190,
         "rankedDate": "2026-03-21T06:21:47Z",
         "cover": "https://assets.ppy.sh/beatmaps/2511397/covers/cover.jpg?1773467930"
-      },
-      {
-        "id": 2513899,
-        "genreId": 10,
-        "beatmapId": 5542236,
-        "previewUrl": "https://b.ppy.sh/preview/2513899.mp3",
-        "title": "Tono!? Goranshin!?",
-        "artist": "Shu feat. Amau Syrup",
-        "creator": "Murumoo",
-        "creatorId": 8001433,
-        "plays": 274993,
-        "rankedDate": "2026-04-22T10:22:46Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2513899/covers/cover.jpg?1776192264"
       },
       {
         "id": 2270163,
@@ -1105,7 +1092,7 @@
         "artist": "ANGUISH, vlad pivo, YARCHE SOLNCA & ily",
         "creator": "Shoost",
         "creatorId": 32611807,
-        "plays": 270939,
+        "plays": 307623,
         "rankedDate": "2026-05-05T22:04:07Z",
         "cover": "https://assets.ppy.sh/beatmaps/2270163/covers/cover.jpg?1777224806"
       },
@@ -1118,9 +1105,22 @@
         "artist": "Kurokotei",
         "creator": "SuzumeAyase",
         "creatorId": 14190991,
-        "plays": 264924,
+        "plays": 305694,
         "rankedDate": "2026-01-26T23:02:47Z",
         "cover": "https://assets.ppy.sh/beatmaps/2474975/covers/cover.jpg?1768822416"
+      },
+      {
+        "id": 2513899,
+        "genreId": 10,
+        "beatmapId": 5542236,
+        "previewUrl": "https://b.ppy.sh/preview/2513899.mp3",
+        "title": "Tono!? Goranshin!?",
+        "artist": "Shu feat. Amau Syrup",
+        "creator": "Murumoo",
+        "creatorId": 8001433,
+        "plays": 305143,
+        "rankedDate": "2026-04-22T10:22:46Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2513899/covers/cover.jpg?1776192264"
       },
       {
         "id": 2528018,
@@ -1131,7 +1131,7 @@
         "artist": "Laur",
         "creator": "awowuspro",
         "creatorId": 30989598,
-        "plays": 259762,
+        "plays": 300397,
         "rankedDate": "2026-06-26T10:25:18Z",
         "cover": "https://assets.ppy.sh/beatmaps/2528018/covers/cover.jpg?1781395227"
       },
@@ -1144,7 +1144,7 @@
         "artist": "Beach Bunny",
         "creator": "Mita",
         "creatorId": 22882379,
-        "plays": 242408,
+        "plays": 263693,
         "rankedDate": "2026-03-25T20:25:30Z",
         "cover": "https://assets.ppy.sh/beatmaps/2470141/covers/cover.jpg?1773651195"
       },
@@ -1157,22 +1157,9 @@
         "artist": "DJ FKU, farofinat beats, Dj Samir",
         "creator": "keksikosu",
         "creatorId": 23097320,
-        "plays": 239907,
+        "plays": 256278,
         "rankedDate": "2026-01-12T12:21:39Z",
         "cover": "https://assets.ppy.sh/beatmaps/2430780/covers/cover.jpg?1767259945"
-      },
-      {
-        "id": 2524611,
-        "genreId": 10,
-        "beatmapId": 5575808,
-        "previewUrl": "https://b.ppy.sh/preview/2524611.mp3",
-        "title": "NO BATIDAO",
-        "artist": "ZXKAI, slxughter",
-        "creator": "keksikosu",
-        "creatorId": 23097320,
-        "plays": 220227,
-        "rankedDate": "2026-04-11T16:26:15Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2524611/covers/cover.jpg?1775318546"
       },
       {
         "id": 2217940,
@@ -1183,22 +1170,22 @@
         "artist": "UNDEAD CORPORATION",
         "creator": "Worthlessnut9",
         "creatorId": 23384715,
-        "plays": 219348,
+        "plays": 248958,
         "rankedDate": "2026-06-03T04:44:32Z",
         "cover": "https://assets.ppy.sh/beatmaps/2217940/covers/cover.jpg?1779846400"
       },
       {
-        "id": 2490429,
-        "genreId": 4,
-        "beatmapId": 5476133,
-        "previewUrl": "https://b.ppy.sh/preview/2490429.mp3",
-        "title": "AIZO (TV Size)",
-        "artist": "King Gnu",
+        "id": 2524611,
+        "genreId": 10,
+        "beatmapId": 5575808,
+        "previewUrl": "https://b.ppy.sh/preview/2524611.mp3",
+        "title": "NO BATIDAO",
+        "artist": "ZXKAI, slxughter",
         "creator": "keksikosu",
         "creatorId": 23097320,
-        "plays": 198037,
-        "rankedDate": "2026-01-24T16:04:49Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2490429/covers/cover.jpg?1768568081"
+        "plays": 241836,
+        "rankedDate": "2026-04-11T16:26:15Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2524611/covers/cover.jpg?1775318546"
       },
       {
         "id": 2484096,
@@ -1209,22 +1196,22 @@
         "artist": "DETRO",
         "creator": "-Enma-",
         "creatorId": 34587251,
-        "plays": 191629,
+        "plays": 212545,
         "rankedDate": "2026-03-10T15:26:51Z",
         "cover": "https://assets.ppy.sh/beatmaps/2484096/covers/cover.jpg?1773062065"
       },
       {
-        "id": 2464093,
-        "genreId": 10,
-        "beatmapId": 5392890,
-        "previewUrl": "https://b.ppy.sh/preview/2464093.mp3",
-        "title": "T3TRYZ",
-        "artist": "Maris",
-        "creator": "GDBlack",
-        "creatorId": 16976072,
-        "plays": 185563,
-        "rankedDate": "2026-01-01T21:08:31Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2464093/covers/cover.jpg?1766652696"
+        "id": 2490429,
+        "genreId": 4,
+        "beatmapId": 5476133,
+        "previewUrl": "https://b.ppy.sh/preview/2490429.mp3",
+        "title": "AIZO (TV Size)",
+        "artist": "King Gnu",
+        "creator": "keksikosu",
+        "creatorId": 23097320,
+        "plays": 211681,
+        "rankedDate": "2026-01-24T16:04:49Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2490429/covers/cover.jpg?1768568081"
       },
       {
         "id": 2455736,
@@ -1235,22 +1222,22 @@
         "artist": "Fisky",
         "creator": "Fisky",
         "creatorId": 8352623,
-        "plays": 182301,
+        "plays": 195478,
         "rankedDate": "2026-02-24T19:43:43Z",
         "cover": "https://assets.ppy.sh/beatmaps/2455736/covers/cover.jpg?1771504970"
       },
       {
-        "id": 2430762,
+        "id": 2464093,
         "genreId": 10,
-        "beatmapId": 5295062,
-        "previewUrl": "https://b.ppy.sh/preview/2430762.mp3",
-        "title": "MONTAGEM COMA",
-        "artist": "ANDROMEDA",
-        "creator": "keksikosu",
-        "creatorId": 23097320,
-        "plays": 161613,
-        "rankedDate": "2026-03-23T11:02:45Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2430762/covers/cover.jpg?1773584577"
+        "beatmapId": 5392890,
+        "previewUrl": "https://b.ppy.sh/preview/2464093.mp3",
+        "title": "T3TRYZ",
+        "artist": "Maris",
+        "creator": "GDBlack",
+        "creatorId": 16976072,
+        "plays": 194104,
+        "rankedDate": "2026-01-01T21:08:31Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2464093/covers/cover.jpg?1766652696"
       },
       {
         "id": 2505062,
@@ -1261,9 +1248,22 @@
         "artist": "Juice WRLD",
         "creator": "keksikosu",
         "creatorId": 23097320,
-        "plays": 150054,
+        "plays": 183426,
         "rankedDate": "2026-08-14T21:22:16Z",
         "cover": "https://assets.ppy.sh/beatmaps/2505062/covers/cover.jpg?1786121021"
+      },
+      {
+        "id": 2430762,
+        "genreId": 10,
+        "beatmapId": 5295062,
+        "previewUrl": "https://b.ppy.sh/preview/2430762.mp3",
+        "title": "MONTAGEM COMA",
+        "artist": "ANDROMEDA",
+        "creator": "keksikosu",
+        "creatorId": 23097320,
+        "plays": 176319,
+        "rankedDate": "2026-03-23T11:02:45Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2430762/covers/cover.jpg?1773584577"
       },
       {
         "id": 2278354,
@@ -1274,7 +1274,7 @@
         "artist": "Dj fullcola666",
         "creator": "zohie",
         "creatorId": 11314928,
-        "plays": 148288,
+        "plays": 161347,
         "rankedDate": "2026-04-07T16:02:37Z",
         "cover": "https://assets.ppy.sh/beatmaps/2278354/covers/cover.jpg?1773910001"
       },
@@ -1287,7 +1287,7 @@
         "artist": "d0tc0mmie",
         "creator": "Yuiesta",
         "creatorId": 13953619,
-        "plays": 142105,
+        "plays": 155785,
         "rankedDate": "2026-05-30T14:04:13Z",
         "cover": "https://assets.ppy.sh/beatmaps/2493125/covers/cover.jpg?1779475953"
       },
@@ -1300,22 +1300,22 @@
         "artist": "KHAOS, Jmilton",
         "creator": "keksikosu",
         "creatorId": 23097320,
-        "plays": 139206,
+        "plays": 150924,
         "rankedDate": "2026-03-02T23:02:38Z",
         "cover": "https://assets.ppy.sh/beatmaps/2425829/covers/cover.jpg?1771840604"
       },
       {
-        "id": 2495168,
-        "genreId": 4,
-        "beatmapId": 5484306,
-        "previewUrl": "https://b.ppy.sh/preview/2495168.mp3",
-        "title": "Everything Everything (Cut Ver.)",
-        "artist": "Good Kid",
-        "creator": "Linlime",
-        "creatorId": 14438535,
-        "plays": 135025,
-        "rankedDate": "2026-03-01T12:02:33Z",
-        "cover": "https://assets.ppy.sh/beatmaps/2495168/covers/cover.jpg?1771622498"
+        "id": 2513401,
+        "genreId": 10,
+        "beatmapId": 5540799,
+        "previewUrl": "https://b.ppy.sh/preview/2513401.mp3",
+        "title": "SEV-26",
+        "artist": "Laur",
+        "creator": "Yutori Natsu",
+        "creatorId": 32066819,
+        "plays": 150888,
+        "rankedDate": "2026-03-20T05:23:55Z",
+        "cover": "https://assets.ppy.sh/beatmaps/2513401/covers/cover.jpg?1773295704"
       }
     ]
   }

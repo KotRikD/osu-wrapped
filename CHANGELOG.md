@@ -2,6 +2,10 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.11 updates
+
+- Refresh the popular beatmap, ranked mapper, and genre snapshots for all four modes from the November 29 catalogue.
+
 ## v1.2.10 updates
 
 - Record playstyle and mapping club participation after the completed Wrap is saved and counted.
