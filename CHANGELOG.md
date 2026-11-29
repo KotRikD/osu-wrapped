@@ -2,6 +2,10 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.15 updates
+
+- Warn users that loading full stats hides their current stats until their full Wrapped is ready.
+
 ## v1.2.14 updates
 
 - Check queue positions every 10 to 60 seconds depending on position, reducing requests for users farther from the front.

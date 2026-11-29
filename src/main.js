@@ -120,7 +120,7 @@ function finishPersonalView(){
 let refreshingWrapped=false;
 async function refreshWrapped(upgrade=false){
  if(refreshingWrapped||loading||liveLoading||!data||data.demo)return;
- if(!window.confirm(upgrade?'Load full stats? You will rejoin the queue for community tags and mod-adjusted beatmap stats.':'Refresh your Wrapped? Your cached results for this game mode will be replaced. You will have to wait in the queue again while your Wrapped is regenerated. Are you sure you want to continue?'))return;
+ if(!window.confirm(upgrade?'Load full stats? You will rejoin the queue for community tags and mod-adjusted beatmap stats. Your current stats will be hidden until your full Wrapped is ready. Choose Cancel to keep viewing your current stats.':'Refresh your Wrapped? Your cached results for this game mode will be replaced. You will have to wait in the queue again while your Wrapped is regenerated. Are you sure you want to continue?'))return;
  refreshingWrapped=true;const selectedMode=data.mode;
  const button=document.querySelector('#refresh-wrapped');if(button)button.disabled=true;
  try{
