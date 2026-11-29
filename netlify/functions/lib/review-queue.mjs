@@ -52,12 +52,28 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
   const cfg=config();if(!cfg.databaseUrl)return null;
   try{const rows=await query(cfg.databaseUrl,'SELECT total FROM wrapped_review_generation_stats WHERE id=1');const total=Number(rows[0]?.total);return Number.isSafeInteger(total)&&total>=0?total:null;}
   catch(error){databaseWarning('generated Wrapped counter',error);return null;}
- },async release(ticket,data){
+ },async readCheckedTags(ticket){
+  if(ticket.status!=='active')return new Map();
+  const cfg=config();
+  let rows;
+  try{
+   rows=await query(cfg.databaseUrl,'SELECT result FROM wrapped_review_jobs WHERE budget_key=$1 AND job_key=$2 AND worker_id=$3',[ticket.budget,ticket.job,ticket.worker]);
+  }catch(error){
+   databaseWarning('tag progress',error);
+   throw Object.assign(Error('Unable to resume tag checks yet. Please wait.'),{status:503});
+  }
+  if(!rows.length)throw Object.assign(Error('Your profile job is being resumed. Please wait.'),{status:503});
+  if(!rows[0].result)return new Map();
+  const saved=decryptReview(rows[0].result,cfg.secret);
+  if(!Array.isArray(saved?.checkedTags))throw Object.assign(Error('Unable to read saved tag checks. Please retry.'),{status:503});
+  return new Map(saved.checkedTags);
+ },async release(ticket,data,checkedTags=null){
   if(ticket.status!=='active')return;
   const cfg=config(),complete=data?.loadingStatus?.complete===true;
-  const result=complete?encryptReview(data,cfg.secret):null;
+  const payload=complete?data:checkedTags?{checkedTags:[...checkedTags]}:null;
+  const result=payload?encryptReview(payload,cfg.secret):null;
   let rows;try{rows=await query(cfg.databaseUrl,`WITH finished AS (
- UPDATE wrapped_review_jobs SET state=CASE WHEN $4::boolean THEN 'complete' WHEN departed_until IS NOT NULL THEN 'queued' ELSE state END, result=CASE WHEN $4::boolean THEN $5 ELSE result END, expires_at=CASE WHEN $4::boolean THEN now()+interval '1 hour' ELSE expires_at END, work_until=NULL, worker_id=NULL, last_seen_at=now() WHERE budget_key=$1 AND job_key=$2 AND worker_id=$3 AND work_until>now() RETURNING job_key
+ UPDATE wrapped_review_jobs SET state=CASE WHEN $4::boolean THEN 'complete' WHEN departed_until IS NOT NULL THEN 'queued' ELSE state END, result=COALESCE($5,result), expires_at=CASE WHEN $4::boolean THEN now()+interval '1 hour' ELSE expires_at END, work_until=NULL, worker_id=NULL, last_seen_at=now() WHERE budget_key=$1 AND job_key=$2 AND worker_id=$3 AND work_until>now() RETURNING job_key
 ), counted AS (
  INSERT INTO wrapped_review_generation_events(job_key) SELECT job_key FROM finished WHERE $4::boolean ON CONFLICT DO NOTHING RETURNING job_key
 ), bump AS (

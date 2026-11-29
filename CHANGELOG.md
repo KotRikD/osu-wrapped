@@ -2,6 +2,10 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.6 updates
+
+- Preserve completed community tag checks across batches so generation can resume on another worker without losing progress.
+
 ## v1.2.5 updates
 
 - Log timing for each active generation batch, including API slot waits, response times, and pending checks.

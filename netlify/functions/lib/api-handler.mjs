@@ -4,7 +4,7 @@ import {reviewQueue} from './review-queue.mjs';
 import {timeBatch} from './batch-timing.mjs';
 import {reviewCore} from './review-core.mjs';
 import {osuFetch} from './osu-api.mjs';
-import {enrichSkillsetTags} from './skillset-tags.mjs';
+import {enrichSkillsetTags,restoreSkillsets} from './skillset-tags.mjs';
 import {adminAllowlist} from './admin-allowlist.mjs';
 import {RELEASE_AT,releaseOpen,isReleaseAdmin} from './release-gate.mjs';
 import {enrichBeatmapAttributes} from './beatmap-attributes.mjs';
@@ -229,15 +229,15 @@ async function handleRequest(event,now){
     return json(200,review);
    }
   }
-  const generate=async()=>{
+  const generate=async checkedTags=>{
   const {user,mode,best}=await reviewCore(session.token,requestedMode,(path,token)=>osu(path,token,Boolean(freshKey)),freshKey);
   if(stage==='core'||stage==='tags'){
-   const selected=stage==='tags'?await enrichSkillsetTags(best,mode,session.token):best;
+   const selected=stage==='tags'?await enrichSkillsetTags(best,mode,session.token,checkedTags):restoreSkillsets(best,mode,checkedTags);
    const summary=summarize(user,selected,mode);
    const mapping=summary.sampleCount===0?await mappingStats(user.id,session.token):{status:'pending'};
    return json(200,{...summary,mapping,loadStage:stage});
   }
-  const [enriched,popularBeatmapsets,taggedScores,creditedScores]=await Promise.all([enrichMapDates(best,session.token),globalStats.popularBeatmapsets(mode,{clientId:process.env.OSU_CLIENT_ID,clientSecret:process.env.OSU_CLIENT_SECRET}),enrichSkillsetTags(best,mode,session.token),enrichMapperCredits(best,session.token)]);
+  const [enriched,popularBeatmapsets,taggedScores,creditedScores]=await Promise.all([enrichMapDates(best,session.token),globalStats.popularBeatmapsets(mode,{clientId:process.env.OSU_CLIENT_ID,clientSecret:process.env.OSU_CLIENT_SECRET}),enrichSkillsetTags(best,mode,session.token,checkedTags),enrichMapperCredits(best,session.token)]);
   const withAttributes=await enrichBeatmapAttributes(enriched.map((score,index)=>({...score,beatmap:{...score.beatmap,...(Array.isArray(creditedScores[index]?.beatmap?.owners)?{owners:creditedScores[index].beatmap.owners}:{})},wrappedSkillsets:taggedScores[index]?.wrappedSkillsets})),mode,session.token);
   const summary=summarize(user,withAttributes,mode,{popularBeatmapsets});
   const [mapping,medal,clubCommunity]=await Promise.all([mappingStats(user.id,session.token),rarestMedal(user.user_achievements),recordClubCommunity(summary,{databaseUrl:process.env.DATABASE_URL,trackingSecret:process.env.CLUB_TRACKING_SECRET})]);
@@ -258,12 +258,17 @@ async function handleRequest(event,now){
   return json(200,{...summary,loadingStatus,mapping:{...mapping,...(mappingCommunity?{community:mappingCommunity}:{})},...medal,...(clubCommunity?{clubCommunity}:{})});
   };
   return await timeBatch({client:queueClient||ticket.job||session.token,stage:stage||'full'},async()=>{
-   let response,data=null;
+   let response,data=null,checkedTags,previousSize;
    try{
-    response=await generate();
+    checkedTags=await reviewQueue.readCheckedTags(ticket);
+    previousSize=checkedTags.size;
+    response=await generate(checkedTags);
     if(response.statusCode===200)data=JSON.parse(response.body);
    }finally{
-    const saved=await reviewQueue.release(ticket,data);
+    const checkpoint=checkedTags&&checkedTags.size>previousSize?checkedTags:null;
+    const saved=await reviewQueue.release(ticket,data,checkpoint);
+    if(checkpoint&&saved?.status==='unavailable'&&!data?.loadingStatus?.complete)
+     throw Object.assign(Error('Unable to save tag progress yet. Please wait.'),{status:503});
     if(response&&(ticket.status==='unavailable'||saved?.status==='unavailable'))
      response.headers={...response.headers,'X-Wrapped-Database-Status':'unavailable'};
    }
