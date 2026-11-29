@@ -2,6 +2,7 @@ import {createOsuApi} from '../netlify/functions/lib/osu-api.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {normalizePopularBeatmapsets} from '../netlify/functions/lib/popular-beatmapsets.mjs';
 import {rankMapperSets} from './ranked-mappers-core.mjs';
 try{process.loadEnvFile();}catch(error){if(error.code!=='ENOENT')throw error;}
 const clientId=process.env.OSU_CLIENT_ID||process.env.WRAPPED_OSU_CLIENT_ID,clientSecret=process.env.OSU_CLIENT_SECRET||process.env.WRAPPED_OSU_CLIENT_SECRET;
@@ -40,4 +41,15 @@ for(let page=0;page<400;page++){
 if(!complete)throw Error('Catalogue scan incomplete; previous snapshot preserved');
 const snapshot={...rankMapperSets(rows),updatedAt:new Date().toISOString(),source:'osu!',sourceUrl:'https://osu.ppy.sh/beatmapsets?q=ranked%3E%3D2026-01-01%20ranked%3C2027-01-01&s=ranked',coverage:'Currently ranked mapsets with a 2026 ranked date (UTC). Each unique set counts once for its host in each native gamemode it contains. Guest difficulties are not separate set credits.'};
 if(!snapshot.totalSets)throw Error('Empty catalogue; previous snapshot preserved');
+// Reuse the completed catalogue scan for every native mode.
+const popular={};
+for(const [mode,ranking] of Object.entries(snapshot.modes)){
+ const eligible=rows.filter(set=>set.beatmaps?.some(map=>map.mode===mode&&map.convert!==true));
+ const popularBeatmapsets=normalizePopularBeatmapsets(eligible,mode);
+ if(popularBeatmapsets.length!==Math.min(25,ranking.totalSets))throw Error('Incomplete popular beatmaps for '+mode);
+ popular[mode]={updatedAt:snapshot.updatedAt,popularBeatmapsets};
+}
+const popularOutput=path.resolve(root,'src/data/popular-beatmaps.json');
+await fs.writeFile(popularOutput+'.tmp',JSON.stringify(popular,null,2)+'\n');
+await fs.rename(popularOutput+'.tmp',popularOutput);
 await fs.mkdir(path.dirname(output),{recursive:true});await fs.writeFile(output+'.tmp',JSON.stringify(snapshot,null,2)+'\n');await fs.rename(output+'.tmp',output);console.log('Updated '+snapshot.totalSets+' sets; '+output);

@@ -2,6 +2,10 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.9 updates
+
+- Show popular beatmaps and their mapper rankings from the daily snapshot for each game mode, including when live PP rankings are unavailable.
+
 ## v1.2.8 updates
 
 - Save mod-adjusted attribute results across generation batches so workers resume with only unresolved combinations.

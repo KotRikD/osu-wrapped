@@ -37,4 +37,17 @@ test('popular map links target the selected mode and native difficulty',()=>{for
 
 test('genre search links preserve the selected mode in panel and story',()=>{for(const [mode,id] of Object.entries({osu:0,taiko:1,fruits:2,mania:3})){for(const options of [{},{story:true}]){const html=popularGenresMarkup({mode,rankedGenres:{totalSets:1,rows:[{id:5,count:1}]}},options);assert.ok(html.includes('beatmapsets?g=5&amp;m='+id));}}});
 
-test('popular catalogue can be cached and shared without fetching PP rankings',async()=>{let calls=0;const service=createGlobalService({fetchImpl:async url=>{calls++;if(url.includes('/oauth/token'))return Response.json({access_token:'test',expires_in:3600});assert.ok(url.includes('/beatmapsets/search?'));return Response.json({search:{sort:'plays_desc'},beatmapsets:[]});}});const credentials={clientId:'123',clientSecret:'private'};const [a,b]=await Promise.all([service.popularBeatmapsets('osu',credentials),service.popularBeatmapsets('osu',credentials)]);assert.deepEqual(a,[]);assert.deepEqual(b,[]);await service.popularBeatmapsets('osu',credentials);assert.equal(calls,2);});
+test('popular rankings for all modes are available without upstream requests',async()=>{
+ let calls=0;
+ const service=createGlobalService({fetchImpl:async()=>{calls++;throw Error('offline');}});
+ for(const mode of ['osu','taiko','fruits','mania']){
+  const rows=await service.popularBeatmapsets(mode);
+  assert.equal(rows.length,25);
+  assert.ok(rows.every((row,i)=>!i||row.plays<=rows[i-1].plays));
+  const page=globalDashboard(null,mode,{error:true});
+  assert.ok(page.includes('popular-mapper-link'));
+  assert.ok(!page.includes('Popular beatmaps are temporarily unavailable'));
+  assert.ok(!page.includes('Popular mapper rankings are temporarily unavailable'));
+ }
+ assert.equal(calls,0);
+});

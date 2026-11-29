@@ -91,13 +91,13 @@ async function handleRequest(event,now){
   admin=await verifyAdmin();
   if(!admin)return json(423,{error:'osu! Wrapped opens on November 29, 2026 at 00:00 UTC.',releaseAt:RELEASE_AT});
  }
- if(path==='/api/global'){const result=await globalStats(event.queryStringParameters?.mode||'osu',{clientId:process.env.OSU_CLIENT_ID,clientSecret:process.env.OSU_CLIENT_SECRET});return json(result.statusCode,result.body,result.statusCode===200?{'Cache-Control':'public, max-age=300','Netlify-CDN-Cache-Control':'public, max-age=900'}:{});}
+ if(path==='/api/global'){const result=await globalStats(event.queryStringParameters?.mode||'osu');return json(result.statusCode,result.body,result.statusCode===200?{'Cache-Control':'public, max-age=300','Netlify-CDN-Cache-Control':'public, max-age=900'}:{});}
  if(path==='/api/replay'||path==='/api/global-replay'){
   const session=unseal(jar.ow_session||'');if(!sessionValid(session))return json(401,{error:'Sign in again to watch this replay.'});
   const id=event.queryStringParameters?.id;if(!/^[1-9]\d{0,15}$/.test(id||'') || !Number.isSafeInteger(Number(id)))return json(400,{error:'Invalid score ID'});
   let score;
   if(path==='/api/global-replay'){
-   const listing=await globalStats(event.queryStringParameters?.mode||'osu',{clientId:process.env.OSU_CLIENT_ID,clientSecret:process.env.OSU_CLIENT_SECRET});
+   const listing=await globalStats(event.queryStringParameters?.mode||'osu');
    if(!listing.body.top?.some(row=>row.scoreId===Number(id)))return json(403,{error:'This score is not in the current global top 25 for this mode.'});
    score=await osu('/scores/'+id,session.token);
   }else{
@@ -237,7 +237,7 @@ async function handleRequest(event,now){
    const mapping=summary.sampleCount===0?await mappingStats(user.id,session.token):{status:'pending'};
    return json(200,{...summary,mapping,loadStage:stage});
   }
-  const [enriched,popularBeatmapsets,taggedScores,creditedScores]=await Promise.all([enrichMapDates(best,session.token),globalStats.popularBeatmapsets(mode,{clientId:process.env.OSU_CLIENT_ID,clientSecret:process.env.OSU_CLIENT_SECRET}),enrichSkillsetTags(best,mode,session.token,checkedTags),enrichMapperCredits(best,session.token)]);
+  const [enriched,popularBeatmapsets,taggedScores,creditedScores]=await Promise.all([enrichMapDates(best,session.token),globalStats.popularBeatmapsets(mode),enrichSkillsetTags(best,mode,session.token,checkedTags),enrichMapperCredits(best,session.token)]);
   const withAttributes=await enrichBeatmapAttributes(enriched.map((score,index)=>({...score,beatmap:{...score.beatmap,...(Array.isArray(creditedScores[index]?.beatmap?.owners)?{owners:creditedScores[index].beatmap.owners}:{})},wrappedSkillsets:taggedScores[index]?.wrappedSkillsets})),mode,session.token,checkedAttributes);
   const summary=summarize(user,withAttributes,mode,{popularBeatmapsets});
   const [mapping,medal,clubCommunity]=await Promise.all([mappingStats(user.id,session.token),rarestMedal(user.user_achievements),recordClubCommunity(summary,{databaseUrl:process.env.DATABASE_URL,trackingSecret:process.env.CLUB_TRACKING_SECRET})]);
