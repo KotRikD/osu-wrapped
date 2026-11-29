@@ -2,6 +2,10 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.12 updates
+
+- Keep the worldwide Wrap counter visible with its last loaded value while exploring the demo.
+
 ## v1.2.11 updates
 
 - Refresh the popular beatmap, ranked mapper, and genre snapshots for all four modes from the November 29 catalogue.
