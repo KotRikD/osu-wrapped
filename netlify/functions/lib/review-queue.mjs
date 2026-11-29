@@ -1,6 +1,30 @@
 import {databaseWarning} from './database-diagnostics.mjs';
 import {createHmac,randomUUID,createHash} from 'node:crypto';
 import {reviewStorage,encryptReview,decryptReview} from './review-storage.mjs';
+function batchProgress(previous,data,longRetry){
+ const marks={...previous};
+ let advanced=false;
+ function record(key,value){
+  if(Number.isSafeInteger(value)&&value>(marks[key]??0)){
+   marks[key]=value;
+   advanced=true;
+  }
+ }
+ if(data){
+  record('stage',data.loadingStatus?3:data.loadStage==='tags'?2:1);
+  record('tags',data.skillsets?.checked);
+  for(const check of data.loadingStatus?.checks||[]){
+   record(check.name,check.checked);
+   if(check.complete)record(check.name+' complete',1);
+  }
+  // The loader backs off for a minute when a tag batch cannot improve coverage.
+  if(data.loadStage==='tags'&&data.skillsets?.checked<data.sampleCount&&
+     data.skillsets.checked<=(previous.tags??0))longRetry=true;
+  if(data.loadStage==='core'&&data.sampleCount===0&&data.mapping?.status!=='ready')longRetry=true;
+  if(data.loadingStatus?.retryAfterMs>=30000)longRetry=true;
+ }
+ return {marks,advanced,longRetry};
+}
 export function createReviewQueue({query=(...args)=>reviewStorage.query(...args),config=()=>({databaseUrl:process.env.DATABASE_URL,secret:process.env.SESSION_SECRET,clientId:process.env.OSU_CLIENT_ID})}={},now=Date.now){
  let retryAt=0;
  return {async claim(userId,mode,client=null){
@@ -18,7 +42,7 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
     // Refresh only this obsolete completed result. Active/queued jobs and job keys are untouched.
     await query(cfg.databaseUrl,"UPDATE wrapped_review_jobs SET state='queued',result=NULL,expires_at=NULL,queued_at=clock_timestamp(),admitted_at=NULL,lease_until=NULL,work_until=NULL,worker_id=NULL,departed_until=NULL,resume_until=NULL WHERE budget_key=$1 AND job_key=$2 AND state='complete' AND result=$3 RETURNING job_key",[budget,job,value.result]);
    }
-   if(value?.status==='active')return {status:'active',budget,job,worker};
+   if(value?.status==='active')return {status:'active',budget,job,worker,progress:value.progress};
    let total=null;if(value?.status==='queued'){try{const counts=await query(cfg.databaseUrl,"SELECT count(*)::integer AS total FROM wrapped_review_jobs WHERE budget_key=$1 AND (state='active' OR (state='queued' AND departed_until IS NULL AND last_seen_at>clock_timestamp()-interval '2 minutes'))",[budget]);if(Number.isFinite(Number(counts[0]?.total)))total=Math.max(Number(value.position)||1,Number(counts[0].total));}catch{}}
    if(value?.status==='queued'||value?.status==='processing')return {status:value.status,position:Number(value.position)||0,total,retryAfter: value.status==='processing'?3:Math.min(30,10+Math.floor(Math.max(0,(Number(value.position)||1)-1)/5)*2)};
    throw Error('Invalid queue response');
@@ -67,20 +91,29 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
   const saved=decryptReview(rows[0].result,cfg.secret);
   if(!Array.isArray(saved?.checkedTags))throw Object.assign(Error('Unable to read saved tag checks. Please retry.'),{status:503});
   return new Map(saved.checkedTags);
- },async release(ticket,data,checkedTags=null){
+ },async release(ticket,data,checkedTags=null,longRetry=false){
   if(ticket.status!=='active')return;
   const cfg=config(),complete=data?.loadingStatus?.complete===true;
   const payload=complete?data:checkedTags?{checkedTags:[...checkedTags]}:null;
   const result=payload?encryptReview(payload,cfg.secret):null;
+  const params=[ticket.budget,ticket.job,ticket.worker,complete,result];
+  let progressUpdate='';
+  // Older queue functions omit progress; keep existing jobs usable during rollout.
+  if(ticket.progress){
+   const progress=batchProgress(ticket.progress,data,longRetry);
+   params.push(JSON.stringify(complete?{}:progress.marks),progress.longRetry,progress.advanced);
+   progressUpdate=`progress_marks=$6::jsonb, last_progress_at=CASE
+    WHEN $7::boolean THEN '-infinity'::timestamptz WHEN $8::boolean THEN clock_timestamp() ELSE last_progress_at END,`;
+  }
   let rows;try{rows=await query(cfg.databaseUrl,`WITH finished AS (
- UPDATE wrapped_review_jobs SET state=CASE WHEN $4::boolean THEN 'complete' WHEN departed_until IS NOT NULL THEN 'queued' ELSE state END, result=COALESCE($5,result), expires_at=CASE WHEN $4::boolean THEN now()+interval '1 hour' ELSE expires_at END, work_until=NULL, worker_id=NULL, last_seen_at=now() WHERE budget_key=$1 AND job_key=$2 AND worker_id=$3 AND work_until>now() RETURNING job_key
+ UPDATE wrapped_review_jobs SET ${progressUpdate} state=CASE WHEN $4::boolean THEN 'complete' WHEN departed_until IS NOT NULL THEN 'queued' ELSE state END, result=COALESCE($5,result), expires_at=CASE WHEN $4::boolean THEN now()+interval '1 hour' ELSE expires_at END, work_until=NULL, worker_id=NULL, last_seen_at=now() WHERE budget_key=$1 AND job_key=$2 AND worker_id=$3 AND work_until>now() RETURNING job_key
 ), counted AS (
  INSERT INTO wrapped_review_generation_events(job_key) SELECT job_key FROM finished WHERE $4::boolean ON CONFLICT DO NOTHING RETURNING job_key
 ), bump AS (
  INSERT INTO wrapped_review_generation_stats(id,total) SELECT 1,count(*) FROM counted HAVING count(*)>0
  ON CONFLICT(id) DO UPDATE SET total=wrapped_review_generation_stats.total+EXCLUDED.total RETURNING total
 )
-SELECT job_key FROM finished`,[ticket.budget,ticket.job,ticket.worker,complete,result]);}catch(error){databaseWarning('profile queue / completed-results cache',error);retryAt=now()+30000;return {status:'unavailable'};}
+SELECT job_key FROM finished`,params);}catch(error){databaseWarning('profile queue / completed-results cache',error);retryAt=now()+30000;return {status:'unavailable'};}
   if(!rows.length)throw Object.assign(Error('Your profile job is being resumed. Please wait.'),{status:503});
   if(complete)console.info('Wrapped profile generation completed');
  }};

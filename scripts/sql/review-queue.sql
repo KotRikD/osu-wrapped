@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS wrapped_review_jobs(
  PRIMARY KEY(budget_key,job_key)
 );
 ALTER TABLE wrapped_review_jobs ADD COLUMN IF NOT EXISTS client_id text;
+ALTER TABLE wrapped_review_jobs ADD COLUMN IF NOT EXISTS progress_marks jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE wrapped_review_jobs ADD COLUMN IF NOT EXISTS last_progress_at timestamptz;
 ALTER TABLE wrapped_review_jobs ADD COLUMN IF NOT EXISTS departed_until timestamptz;
 ALTER TABLE wrapped_review_jobs ADD COLUMN IF NOT EXISTS resume_until timestamptz;
 CREATE INDEX IF NOT EXISTS wrapped_review_jobs_order ON wrapped_review_jobs(budget_key,state,queued_at,job_key);
@@ -50,26 +52,28 @@ BEGIN
  INSERT INTO wrapped_review_jobs(budget_key,job_key) VALUES(p_budget,p_job)
   ON CONFLICT(budget_key,job_key) DO UPDATE SET last_seen_at=clock_timestamp(),resume_until=CASE WHEN wrapped_review_jobs.departed_until>clock_timestamp() AND wrapped_review_jobs.resume_until>clock_timestamp() THEN 'infinity'::timestamptz ELSE wrapped_review_jobs.resume_until END,departed_until=NULL;
  UPDATE wrapped_review_jobs SET client_id=p_client WHERE budget_key=p_budget AND job_key=p_job AND (work_until IS NULL OR work_until<=clock_timestamp());
+ -- A waiting browser can take over during backoff even if the active browser is asleep.
+ UPDATE wrapped_review_jobs active_job SET state='queued',queued_at=clock_timestamp(),admitted_at=NULL,
+  lease_until=NULL,work_until=NULL,worker_id=NULL
+ WHERE active_job.budget_key=p_budget AND active_job.state='active' AND active_job.departed_until IS NULL
+  AND (active_job.work_until IS NULL OR active_job.work_until<=clock_timestamp())
+  AND COALESCE(active_job.last_progress_at,active_job.admitted_at)<clock_timestamp()-interval '90 seconds'
+  AND EXISTS (SELECT 1 FROM wrapped_review_jobs waiting WHERE waiting.budget_key=p_budget
+              AND waiting.state='queued' AND waiting.departed_until IS NULL);
  SELECT * INTO j FROM wrapped_review_jobs WHERE budget_key=p_budget AND job_key=p_job;
  IF j.state='complete' THEN RETURN jsonb_build_object('status','complete','result',j.result); END IF;
  IF j.state='active' AND j.work_until>clock_timestamp() THEN RETURN jsonb_build_object('status','processing','position',0); END IF;
- -- Long jobs yield between batches so one slow profile cannot monopolize release traffic.
- IF j.state='active' AND j.admitted_at<clock_timestamp()-interval '90 seconds' AND EXISTS
-  (SELECT 1 FROM wrapped_review_jobs WHERE budget_key=p_budget AND state='queued' AND departed_until IS NULL AND job_key<>p_job) THEN
-  UPDATE wrapped_review_jobs SET state='queued',queued_at=clock_timestamp(),admitted_at=NULL WHERE budget_key=p_budget AND job_key=p_job;
-  j.state:='queued';
- END IF;
  IF j.state='queued' AND NOT EXISTS(SELECT 1 FROM wrapped_review_jobs WHERE budget_key=p_budget AND state='active') THEN
   SELECT job_key INTO first_job FROM wrapped_review_jobs WHERE budget_key=p_budget AND state='queued' AND departed_until IS NULL ORDER BY CASE WHEN resume_until>clock_timestamp() THEN 0 ELSE 1 END,queued_at,job_key LIMIT 1;
   IF first_job=p_job THEN
-   UPDATE wrapped_review_jobs SET state='active',admitted_at=clock_timestamp(),resume_until=NULL WHERE budget_key=p_budget AND job_key=p_job;
+   UPDATE wrapped_review_jobs SET state='active',admitted_at=clock_timestamp(),last_progress_at=clock_timestamp(),resume_until=NULL WHERE budget_key=p_budget AND job_key=p_job;
    j.state:='active';
   END IF;
  END IF;
  IF j.state='active' THEN
   UPDATE wrapped_review_jobs SET lease_until=clock_timestamp()+interval '2 minutes',work_until=clock_timestamp()+interval '60 seconds',worker_id=p_worker,client_id=p_client
    WHERE budget_key=p_budget AND job_key=p_job;
-  RETURN jsonb_build_object('status','active');
+  RETURN jsonb_build_object('status','active','progress',j.progress_marks);
  END IF;
  SELECT * INTO j FROM wrapped_review_jobs WHERE budget_key=p_budget AND job_key=p_job;
  SELECT count(*)::int INTO ahead FROM wrapped_review_jobs WHERE budget_key=p_budget AND job_key<>p_job AND

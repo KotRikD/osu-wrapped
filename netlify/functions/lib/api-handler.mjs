@@ -258,15 +258,18 @@ async function handleRequest(event,now){
   return json(200,{...summary,loadingStatus,mapping:{...mapping,...(mappingCommunity?{community:mappingCommunity}:{})},...medal,...(clubCommunity?{clubCommunity}:{})});
   };
   return await timeBatch({client:queueClient||ticket.job||session.token,stage:stage||'full'},async()=>{
-   let response,data=null,checkedTags,previousSize;
+   let response,data=null,checkedTags,previousSize,longRetry=false;
    try{
     checkedTags=await reviewQueue.readCheckedTags(ticket);
     previousSize=checkedTags.size;
     response=await generate(checkedTags);
     if(response.statusCode===200)data=JSON.parse(response.body);
+   }catch(error){
+    longRetry=error.name!=='TimeoutError'&&[429,503].includes(error.status);
+    throw error;
    }finally{
     const checkpoint=checkedTags&&checkedTags.size>previousSize?checkedTags:null;
-    const saved=await reviewQueue.release(ticket,data,checkpoint);
+    const saved=await reviewQueue.release(ticket,data,checkpoint,longRetry);
     if(checkpoint&&saved?.status==='unavailable'&&!data?.loadingStatus?.complete)
      throw Object.assign(Error('Unable to save tag progress yet. Please wait.'),{status:503});
     if(response&&(ticket.status==='unavailable'||saved?.status==='unavailable'))

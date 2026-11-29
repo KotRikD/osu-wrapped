@@ -2,6 +2,11 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.7 updates
+
+- Keep advancing profiles in their queue slot. When others are waiting, yield between batches after 90 seconds without progress or for retry delays of at least 30 seconds.
+- For an existing queue, run [review-queue-progress.sql](scripts/sql/review-queue-progress.sql) in Neon before deploying.
+
 ## v1.2.6 updates
 
 - Preserve completed community tag checks across batches so generation can resume on another worker without losing progress.
