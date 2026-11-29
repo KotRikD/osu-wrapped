@@ -2,6 +2,10 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.8 updates
+
+- Save mod-adjusted attribute results across generation batches so workers resume with only unresolved combinations.
+
 ## v1.2.7 updates
 
 - Keep advancing profiles in their queue slot. When others are waiting, yield between batches after 90 seconds without progress or for retry delays of at least 30 seconds.

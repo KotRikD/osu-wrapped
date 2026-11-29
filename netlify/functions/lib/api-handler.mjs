@@ -229,7 +229,7 @@ async function handleRequest(event,now){
     return json(200,review);
    }
   }
-  const generate=async checkedTags=>{
+  const generate=async({checkedTags,checkedAttributes})=>{
   const {user,mode,best}=await reviewCore(session.token,requestedMode,(path,token)=>osu(path,token,Boolean(freshKey)),freshKey);
   if(stage==='core'||stage==='tags'){
    const selected=stage==='tags'?await enrichSkillsetTags(best,mode,session.token,checkedTags):restoreSkillsets(best,mode,checkedTags);
@@ -238,7 +238,7 @@ async function handleRequest(event,now){
    return json(200,{...summary,mapping,loadStage:stage});
   }
   const [enriched,popularBeatmapsets,taggedScores,creditedScores]=await Promise.all([enrichMapDates(best,session.token),globalStats.popularBeatmapsets(mode,{clientId:process.env.OSU_CLIENT_ID,clientSecret:process.env.OSU_CLIENT_SECRET}),enrichSkillsetTags(best,mode,session.token,checkedTags),enrichMapperCredits(best,session.token)]);
-  const withAttributes=await enrichBeatmapAttributes(enriched.map((score,index)=>({...score,beatmap:{...score.beatmap,...(Array.isArray(creditedScores[index]?.beatmap?.owners)?{owners:creditedScores[index].beatmap.owners}:{})},wrappedSkillsets:taggedScores[index]?.wrappedSkillsets})),mode,session.token);
+  const withAttributes=await enrichBeatmapAttributes(enriched.map((score,index)=>({...score,beatmap:{...score.beatmap,...(Array.isArray(creditedScores[index]?.beatmap?.owners)?{owners:creditedScores[index].beatmap.owners}:{})},wrappedSkillsets:taggedScores[index]?.wrappedSkillsets})),mode,session.token,checkedAttributes);
   const summary=summarize(user,withAttributes,mode,{popularBeatmapsets});
   const [mapping,medal,clubCommunity]=await Promise.all([mappingStats(user.id,session.token),rarestMedal(user.user_achievements),recordClubCommunity(summary,{databaseUrl:process.env.DATABASE_URL,trackingSecret:process.env.CLUB_TRACKING_SECRET})]);
   const mappingCommunity=await recordMappingClubCommunity(summary,mapping,{databaseUrl:process.env.DATABASE_URL,trackingSecret:process.env.CLUB_TRACKING_SECRET});
@@ -258,20 +258,20 @@ async function handleRequest(event,now){
   return json(200,{...summary,loadingStatus,mapping:{...mapping,...(mappingCommunity?{community:mappingCommunity}:{})},...medal,...(clubCommunity?{clubCommunity}:{})});
   };
   return await timeBatch({client:queueClient||ticket.job||session.token,stage:stage||'full'},async()=>{
-   let response,data=null,checkedTags,previousSize,longRetry=false;
+   let response,data=null,progress,previousSize,longRetry=false;
    try{
-    checkedTags=await reviewQueue.readCheckedTags(ticket);
-    previousSize=checkedTags.size;
-    response=await generate(checkedTags);
+    progress=await reviewQueue.readCheckpoint(ticket);
+    previousSize=progress.checkedTags.size+progress.checkedAttributes.size;
+    response=await generate(progress);
     if(response.statusCode===200)data=JSON.parse(response.body);
    }catch(error){
     longRetry=error.name!=='TimeoutError'&&[429,503].includes(error.status);
     throw error;
    }finally{
-    const checkpoint=checkedTags&&checkedTags.size>previousSize?checkedTags:null;
+    const checkpoint=progress&&progress.checkedTags.size+progress.checkedAttributes.size>previousSize?progress:null;
     const saved=await reviewQueue.release(ticket,data,checkpoint,longRetry);
     if(checkpoint&&saved?.status==='unavailable'&&!data?.loadingStatus?.complete)
-     throw Object.assign(Error('Unable to save tag progress yet. Please wait.'),{status:503});
+     throw Object.assign(Error('Unable to save generation progress yet. Please wait.'),{status:503});
     if(response&&(ticket.status==='unavailable'||saved?.status==='unavailable'))
      response.headers={...response.headers,'X-Wrapped-Database-Status':'unavailable'};
    }

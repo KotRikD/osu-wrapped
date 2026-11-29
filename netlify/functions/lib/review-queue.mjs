@@ -76,25 +76,27 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
   const cfg=config();if(!cfg.databaseUrl)return null;
   try{const rows=await query(cfg.databaseUrl,'SELECT total FROM wrapped_review_generation_stats WHERE id=1');const total=Number(rows[0]?.total);return Number.isSafeInteger(total)&&total>=0?total:null;}
   catch(error){databaseWarning('generated Wrapped counter',error);return null;}
- },async readCheckedTags(ticket){
-  if(ticket.status!=='active')return new Map();
+ },async readCheckpoint(ticket){
+  const checkpoint={checkedTags:new Map(),checkedAttributes:new Map()};
+  if(ticket.status!=='active')return checkpoint;
   const cfg=config();
   let rows;
   try{
    rows=await query(cfg.databaseUrl,'SELECT result FROM wrapped_review_jobs WHERE budget_key=$1 AND job_key=$2 AND worker_id=$3',[ticket.budget,ticket.job,ticket.worker]);
   }catch(error){
-   databaseWarning('tag progress',error);
-   throw Object.assign(Error('Unable to resume tag checks yet. Please wait.'),{status:503});
+   databaseWarning('generation progress',error);
+   throw Object.assign(Error('Unable to resume generation checks yet. Please wait.'),{status:503});
   }
   if(!rows.length)throw Object.assign(Error('Your profile job is being resumed. Please wait.'),{status:503});
-  if(!rows[0].result)return new Map();
+  if(!rows[0].result)return checkpoint;
   const saved=decryptReview(rows[0].result,cfg.secret);
-  if(!Array.isArray(saved?.checkedTags))throw Object.assign(Error('Unable to read saved tag checks. Please retry.'),{status:503});
-  return new Map(saved.checkedTags);
- },async release(ticket,data,checkedTags=null,longRetry=false){
+  if(!Array.isArray(saved?.checkedTags)||(saved.checkedAttributes!==undefined&&!Array.isArray(saved.checkedAttributes)))
+   throw Object.assign(Error('Unable to read saved generation checks. Please retry.'),{status:503});
+  return {checkedTags:new Map(saved.checkedTags),checkedAttributes:new Map(saved.checkedAttributes)};
+ },async release(ticket,data,checkpoint=null,longRetry=false){
   if(ticket.status!=='active')return;
   const cfg=config(),complete=data?.loadingStatus?.complete===true;
-  const payload=complete?data:checkedTags?{checkedTags:[...checkedTags]}:null;
+  const payload=complete?data:checkpoint?{checkedTags:[...checkpoint.checkedTags],checkedAttributes:[...checkpoint.checkedAttributes]}:null;
   const result=payload?encryptReview(payload,cfg.secret):null;
   const params=[ticket.budget,ticket.job,ticket.worker,complete,result];
   let progressUpdate='';
