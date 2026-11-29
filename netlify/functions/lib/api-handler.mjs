@@ -20,9 +20,12 @@ import {seal,unseal,cookie,cookies} from './security.mjs';
 import {summarize} from '../../../src/summary.js';
 const json=(statusCode,body,extra={})=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...extra},body:JSON.stringify(body)});
 const redirect=(to,setCookies=[])=>({statusCode:302,headers:{Location:to,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'},multiValueHeaders:{'Set-Cookie':setCookies},body:''});
-async function osu(path,token,fresh=false){const res=await osuFetch(`https://osu.ppy.sh/api/v2${path}`,{...(fresh?{cache:'reload'}:{}),headers:{Authorization:`Bearer ${token}`,Accept:'application/json','x-api-version':'20220705'},operation:path.startsWith('/me')?'profile':path.includes('/scores/best')?'best scores':'osu API'});if(!res.ok){const error=new Error((res.status===429||res.status===503)?'osu! is busy. Please wait a minute and try again.':'Unable to retrieve osu! data. Please try signing in again.');error.status=res.status===401?401:res.status===429?429:res.status===503?503:502;throw error;}return res.json();}
+async function osu(path,token,fresh=false,signin=false){const res=await osuFetch(`https://osu.ppy.sh/api/v2${path}`,{...(fresh?{cache:'reload'}:{}),headers:{Authorization:`Bearer ${token}`,Accept:'application/json','x-api-version':'20220705'},signin,operation:signin?'sign-in profile lookup':path.startsWith('/me')?'profile':path.includes('/scores/best')?'best scores':'osu API'});if(!res.ok){const error=new Error((res.status===429||res.status===503)?'osu! is busy. Please wait a minute and try again.':'Unable to retrieve osu! data. Please try signing in again.');error.status=res.status===401?401:res.status===429?429:res.status===503?503:502;throw error;}return res.json();}
 export async function handler(event,{now=Date.now}={}){
  const result=await handleRequest(event,now);
+ if(event.httpMethod==='GET'&&event.path.endsWith('/auth/callback')){
+  console.info('Wrapped sign-in callback',{outcome:result.headers.Location?.includes('connected=1')?'connected':'unsuccessful'});
+ }
  if(!releaseOpen(now()))result.headers={...result.headers,'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store'};
  return result;
 }
@@ -151,14 +154,14 @@ async function handleRequest(event,now){
   const q=event.queryStringParameters||{};const saved=unseal(jar.ow_state||'');
   if(!stateValid(saved,q.state)||!timingSafeEqual(Buffer.from(q.state),Buffer.from(saved.state))||typeof q.code!=='string'||q.code.length===0||q.code.length>4096)return redirect('/?error=login',[cookie('ow_state','',0)]);
   callbackUrl(process.env.OSU_REDIRECT_URI);
-  const res=await osuFetch('https://osu.ppy.sh/oauth/token',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({client_id:process.env.OSU_CLIENT_ID,client_secret:process.env.OSU_CLIENT_SECRET,code:q.code,grant_type:'authorization_code',redirect_uri:process.env.OSU_REDIRECT_URI}),operation:'sign-in token exchange'});
+  const res=await osuFetch('https://osu.ppy.sh/oauth/token',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({client_id:process.env.OSU_CLIENT_ID,client_secret:process.env.OSU_CLIENT_SECRET,code:q.code,grant_type:'authorization_code',redirect_uri:process.env.OSU_REDIRECT_URI}),signin:true,operation:'sign-in token exchange'});
   if([429,503].includes(res.status))return redirect('/?error=busy',[cookie('ow_state','',0)]);
   if(!res.ok)return redirect('/?error=login',[cookie('ow_state','',0)]);
   const token=await res.json();
   if(!sessionValid({kind:'session',token:token.access_token})||!Number.isFinite(token.expires_in)||token.expires_in<=0)return redirect('/?error=login',[cookie('ow_state','',0)]);
   let adminIdentity;
   {
-   adminIdentity=await osu('/me',token.access_token);
+   adminIdentity=await osu('/me',token.access_token,false,true);
    if(!released&&!await adminAllowlist.has(adminIdentity.id,process.env.DATABASE_URL))return redirect('/?error=admin',[cookie('ow_session','',0),cookie('ow_state','',0)]);
   }
   const age=Math.min(Math.floor(token.expires_in),86400);

@@ -2,6 +2,10 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.4 updates
+
+- Alternate API slots between waiting sign-ins and profile generation. Log callback outcomes and completed profiles to track performance during busy periods.
+
 ## v1.2.3 updates
 
 - Give sign-in and profile requests separate time limits for API scheduling and response. Show a retry message when sign-in is busy and log where timeouts occur.

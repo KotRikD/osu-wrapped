@@ -44,3 +44,33 @@ test('daily workflow installs the database driver, shares the existing secret an
  assert.match(workflow,/timeout-minutes: 60/);assert.match(workflow,/npm ci --ignore-scripts/);assert.ok(workflow.includes('DATABASE_URL: ${{ secrets.DATABASE_URL }}'));
  assert.match(script,/lane:'snapshot',requireSharedBudget:true/);assert.match(script,/await fs.rename\(output\+'\.tmp',output\)/);
 });
+
+test('SQL alternates sign-in and generation, lends idle turns and preserves snapshot admission',async t=>{
+ let PGlite;try{({PGlite}=await import('@electric-sql/pglite'));}catch{t.skip('Optional local PostgreSQL engine unavailable');return;}
+ const db=new PGlite();
+ try{
+  await db.exec(readFileSync(new URL('../scripts/sql/api-budget.sql',import.meta.url),'utf8'));
+  const claim=async lane=>(await db.query("SELECT * FROM wrapped_api_admit('launch',$1)",[lane])).rows.length;
+  const tick=()=>db.exec("UPDATE wrapped_api_budget SET next_at=clock_timestamp() WHERE budget_key='launch'");
+  assert.equal(await claim('player'),1);
+  for(let i=1;i<9;i++){
+   const next=i%2?'signin':'player',other=i%2?'player':'signin';
+   assert.equal(await claim(next),0);
+   assert.equal(await claim('snapshot'),0);
+   await tick();
+   assert.equal(await claim(other),0);
+   assert.equal(await claim(next),1);
+  }
+  await tick();
+  assert.equal(await claim('signin'),0);
+  assert.equal(await claim('snapshot'),1);
+  await tick();
+  assert.equal(await claim('signin'),1);
+  await tick();
+  assert.equal(await claim('signin'),1);
+  assert.equal(await claim('player'),0);
+  await tick();
+  assert.equal(await claim('signin'),0);
+  assert.equal(await claim('player'),1);
+ }finally{await db.close();}
+});

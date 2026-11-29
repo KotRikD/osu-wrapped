@@ -66,6 +66,7 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
 )
 SELECT job_key FROM finished`,[ticket.budget,ticket.job,ticket.worker,complete,result]);}catch(error){databaseWarning('profile queue / completed-results cache',error);retryAt=now()+30000;return {status:'unavailable'};}
   if(!rows.length)throw Object.assign(Error('Your profile job is being resumed. Please wait.'),{status:503});
+  if(complete)console.info('Wrapped profile generation completed');
  }};
 }
 export const reviewQueue=createReviewQueue();

@@ -7,16 +7,22 @@ const admission='SELECT budget_key FROM wrapped_api_admit($1,$2)';
 async function databaseQuery(url,sql,params){const {neon}=await import('@neondatabase/serverless');return neon(url).query(sql,params,{fetchOptions:{signal:AbortSignal.timeout(2000)}});}
 export const apiBudget={query:databaseQuery};
 export function createOsuApi({lane='player',requireSharedBudget=false,fetchImpl=(...args)=>fetch(...args),now=Date.now,sleep=delay,query=(...args)=>apiBudget.query(...args),config=()=>({databaseUrl:process.env.DATABASE_URL,clientId:process.env.OSU_CLIENT_ID})}={}){
- let tail=Promise.resolve(),next=0,cooldown=0,databaseRetryAt=0,cachedBytes=0;const cache=new Map(),pending=new Map();
+ // Each lane can register demand even while another lane waits for database admission.
+ const tails=new Map();
+ let localStart=Promise.resolve(),next=0,cooldown=0,databaseRetryAt=0,cachedBytes=0;const cache=new Map(),pending=new Map();
  async function request(url,options){
   if(!['player','snapshot'].includes(lane))throw Error('Invalid API lane');
-  const {operation,...fetchOptions}=options;
+  const {operation,signin,...fetchOptions}=options;
+  const requestLane=lane==='player'&&signin?'signin':lane;
   const started=now();
   const slotDeadline=operation?AbortSignal.timeout(15000):null;
   const signal=slotDeadline&&options.signal?AbortSignal.any([slotDeadline,options.signal]):slotDeadline||options.signal;
   signal?.throwIfAborted();
   let sentAt=null;
-  const previous=tail;let release;const turn=new Promise(resolve=>release=resolve);tail=previous.then(()=>turn);
+  const previous=tails.get(requestLane)||Promise.resolve();
+  let release;
+  const turn=new Promise(resolve=>release=resolve);
+  tails.set(requestLane,previous.then(()=>turn));
   try{
    // Serialize starts, not response downloads. Aborted queue entries never contact osu!.
    if(signal){
@@ -30,15 +36,36 @@ export function createOsuApi({lane='player',requireSharedBudget=false,fetchImpl=
    }else await previous;
    signal?.throwIfAborted();
    if(now()<cooldown)return new Response(null,{status:429,headers:{'Retry-After':String(Math.ceil((cooldown-now())/1000))}});
-   if(now()<next)await sleep(next-now(),signal);signal?.throwIfAborted();
-   if(now()<cooldown)return new Response(null,{status:429});
    const cfg=config(),key=createHash('sha256').update('osu-api:'+String(cfg.clientId||'default')).digest('hex');
    if(requireSharedBudget&&(!cfg.databaseUrl||now()<databaseRetryAt))throw Error('Shared API scheduling is unavailable; snapshot refresh paused.');
    if(cfg.databaseUrl&&now()>=databaseRetryAt){
-    try{while(!(await query(cfg.databaseUrl,admission,[key,lane])).length){await sleep(1100,signal);signal?.throwIfAborted();}}
+    try{
+     let dbLane=requestLane;
+     for(;;){
+      try{
+       if((await query(cfg.databaseUrl,admission,[key,dbLane])).length)break;
+      }catch(error){
+       // During rollout an older SQL function may only recognize player and snapshot.
+       if(dbLane!=='signin'||error.message!=='Invalid API lane')throw error;
+       dbLane='player';
+       continue;
+      }
+      await sleep(1100,signal);signal?.throwIfAborted();
+     }
+    }
     catch(error){if(signal?.aborted)throw error;databaseWarning('shared API scheduling',error);databaseRetryAt=now()+60000;if(requireSharedBudget)throw Error('Shared API scheduling is unavailable; snapshot refresh paused.');}
    }
-   signal?.throwIfAborted();next=now()+1100;
+   // Keep starts serialized across lanes locally, including during a database outage.
+   const reserveStart=localStart.then(async()=>{
+    signal?.throwIfAborted();
+    if(now()<next)await sleep(next-now(),signal);
+    signal?.throwIfAborted();
+    if(now()<cooldown)return false;
+    next=now()+1100;
+    return true;
+   });
+   localStart=reserveStart.catch(()=>{});
+   if(!await reserveStart)return new Response(null,{status:429});
    sentAt=now();
    if(operation){
     const deadline=AbortSignal.timeout(12000);

@@ -38,3 +38,27 @@ test('database outages use paced requests, retain 429 cooldowns, and retry stora
  assert.equal((await api('https://osu.ppy.sh/api/v2/me')).status,429);assert.equal(starts.length,2);
  clock=62000;await api('https://osu.ppy.sh/api/v2/me');assert.equal(queries,2);assert.equal(starts.length,3);
 });
+
+test('callback and generation share starts without blocking one another from seeking admission',async()=>{
+ let clock=0,allowPlayer=false,firstPoll,signinStarted;
+ const blocked=new Promise(resolve=>{firstPoll=resolve;});
+ const resumed=new Promise(resolve=>{signinStarted=resolve;});
+ const starts=[];
+ const api=createOsuApi({
+  now:()=>clock,config:()=>({databaseUrl:'test'}),
+  query:async(_url,_sql,[,lane])=>lane==='signin'||allowPlayer?[{}]:[],
+  sleep:async ms=>{if(!allowPlayer){firstPoll();await resumed;}clock+=ms;},
+  fetchImpl:async(url,options)=>{
+   assert.equal(options.signin,undefined);
+   starts.push([url,clock]);
+   if(url.endsWith('/oauth/token')){allowPlayer=true;signinStarted();}
+   return Response.json({});
+  }
+ });
+ const generation=api('https://osu.ppy.sh/api/v2/me');
+ await blocked;
+ await api('https://osu.ppy.sh/oauth/token',{signin:true,operation:'sign-in token exchange'});
+ await generation;
+ assert.equal(starts.length,2);
+ assert.ok(starts[1][1]-starts[0][1]>=1100);
+});
