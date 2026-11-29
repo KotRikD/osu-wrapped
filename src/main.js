@@ -156,7 +156,8 @@ function shareCard(layout){
  openCardShare(structuredClone(data),{downloadOnly:true,layout:typeof layout==='string'?layout:'portrait',chooseLayout:true});
 }
 
-if(new URLSearchParams(location.search).has('error'))error='osu! sign-in was cancelled or expired. Please connect again.';
+if(new URLSearchParams(location.search).get('error')==='busy')error='Sign-in is temporarily busy. Please wait a moment and connect again.';
+else if(new URLSearchParams(location.search).has('error'))error='osu! sign-in was cancelled or expired. Please connect again.';
 render();
 let generatedCountRequest=null;
 startGeneratedCount();

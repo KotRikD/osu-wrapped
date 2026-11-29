@@ -2,6 +2,10 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.3 updates
+
+- Give sign-in and profile requests separate time limits for API scheduling and response. Show a retry message when sign-in is busy and log where timeouts occur.
+
 ## v1.2.2 updates
 
 - Enlarge the note beside HP drain on the mobile average beatmap slide and balance its line breaks.

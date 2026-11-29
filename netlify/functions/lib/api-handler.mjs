@@ -20,15 +20,16 @@ import {seal,unseal,cookie,cookies} from './security.mjs';
 import {summarize} from '../../../src/summary.js';
 const json=(statusCode,body,extra={})=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...extra},body:JSON.stringify(body)});
 const redirect=(to,setCookies=[])=>({statusCode:302,headers:{Location:to,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'},multiValueHeaders:{'Set-Cookie':setCookies},body:''});
-async function osu(path,token,fresh=false){const res=await osuFetch(`https://osu.ppy.sh/api/v2${path}`,{...(fresh?{cache:'reload'}:{}),headers:{Authorization:`Bearer ${token}`,Accept:'application/json','x-api-version':'20220705'},signal:AbortSignal.timeout(12000)});if(!res.ok){const error=new Error((res.status===429||res.status===503)?'osu! is busy. Please wait a minute and try again.':'Unable to retrieve osu! data. Please try signing in again.');error.status=res.status===401?401:res.status===429?429:res.status===503?503:502;throw error;}return res.json();}
+async function osu(path,token,fresh=false){const res=await osuFetch(`https://osu.ppy.sh/api/v2${path}`,{...(fresh?{cache:'reload'}:{}),headers:{Authorization:`Bearer ${token}`,Accept:'application/json','x-api-version':'20220705'},operation:path.startsWith('/me')?'profile':path.includes('/scores/best')?'best scores':'osu API'});if(!res.ok){const error=new Error((res.status===429||res.status===503)?'osu! is busy. Please wait a minute and try again.':'Unable to retrieve osu! data. Please try signing in again.');error.status=res.status===401?401:res.status===429?429:res.status===503?503:502;throw error;}return res.json();}
 export async function handler(event,{now=Date.now}={}){
  const result=await handleRequest(event,now);
  if(!releaseOpen(now()))result.headers={...result.headers,'Cache-Control':'no-store','Netlify-CDN-Cache-Control':'no-store'};
  return result;
 }
 async function handleRequest(event,now){
+ const path=event.path.replace(/^\/.netlify\/functions\/api(?=\/|$)/,'/api');
  try{
- const path=event.path.replace(/^\/.netlify\/functions\/api(?=\/|$)/,'/api');const jar=cookies(event);
+ const jar=cookies(event);
  const allowedMethods=['/api/admin/users','/api/admin/release'].includes(path)?['GET','POST']:['/api/auth/logout','/api/wrapped/depart','/api/wrapped/refresh'].includes(path)?['POST']:['GET'];
  if(!allowedMethods.includes(event.httpMethod))return json(405,{error:'Method not allowed'},{Allow:allowedMethods.join(', ')});
  if(path!=='/api/auth/callback' && event.headers['sec-fetch-site']==='cross-site' && event.headers['sec-fetch-mode']!=='navigate')return json(403,{error:'Cross-site request denied'});
@@ -150,7 +151,8 @@ async function handleRequest(event,now){
   const q=event.queryStringParameters||{};const saved=unseal(jar.ow_state||'');
   if(!stateValid(saved,q.state)||!timingSafeEqual(Buffer.from(q.state),Buffer.from(saved.state))||typeof q.code!=='string'||q.code.length===0||q.code.length>4096)return redirect('/?error=login',[cookie('ow_state','',0)]);
   callbackUrl(process.env.OSU_REDIRECT_URI);
-  const res=await osuFetch('https://osu.ppy.sh/oauth/token',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({client_id:process.env.OSU_CLIENT_ID,client_secret:process.env.OSU_CLIENT_SECRET,code:q.code,grant_type:'authorization_code',redirect_uri:process.env.OSU_REDIRECT_URI}),signal:AbortSignal.timeout(12000)});
+  const res=await osuFetch('https://osu.ppy.sh/oauth/token',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({client_id:process.env.OSU_CLIENT_ID,client_secret:process.env.OSU_CLIENT_SECRET,code:q.code,grant_type:'authorization_code',redirect_uri:process.env.OSU_REDIRECT_URI}),operation:'sign-in token exchange'});
+  if([429,503].includes(res.status))return redirect('/?error=busy',[cookie('ow_state','',0)]);
   if(!res.ok)return redirect('/?error=login',[cookie('ow_state','',0)]);
   const token=await res.json();
   if(!sessionValid({kind:'session',token:token.access_token})||!Number.isFinite(token.expires_in)||token.expires_in<=0)return redirect('/?error=login',[cookie('ow_state','',0)]);
@@ -257,7 +259,11 @@ async function handleRequest(event,now){
 
  }
  return json(404,{error:'Not found'});
- }catch(error){console.error('Wrapped request failed:',error.name);return json(error.status||500,{error:error.status?error.message:'Could not generate your Wrapped. Check deployment configuration or try again shortly.'},[429,503].includes(error.status)?{'Retry-After':'60'}:{});}
+ }catch(error){const retryable=error.name==='TimeoutError'||[429,503].includes(error.status);
+  console.error('Wrapped request failed:',error.name,{route:path.split('?')[0],operation:error.operation,phase:error.phase,waitMs:error.waitMs,requestMs:error.requestMs});
+  if(path==='/api/auth/callback'&&retryable)return redirect('/?error=busy',[cookie('ow_state','',0)]);
+  if(error.name==='TimeoutError')return json(503,{error:'Timed out waiting for osu! data. Please try again shortly.'},{'Retry-After':'10'});
+  return json(error.status||500,{error:error.status?error.message:'Could not generate your Wrapped. Check deployment configuration or try again shortly.'},[429,503].includes(error.status)?{'Retry-After':'60'}:{});}
 }
 
 

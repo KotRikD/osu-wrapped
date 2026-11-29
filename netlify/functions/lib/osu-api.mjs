@@ -10,11 +10,25 @@ export function createOsuApi({lane='player',requireSharedBudget=false,fetchImpl=
  let tail=Promise.resolve(),next=0,cooldown=0,databaseRetryAt=0,cachedBytes=0;const cache=new Map(),pending=new Map();
  async function request(url,options){
   if(!['player','snapshot'].includes(lane))throw Error('Invalid API lane');
-  const signal=options.signal;signal?.throwIfAborted();
-  const previous=tail;let release;tail=new Promise(resolve=>release=resolve);
+  const {operation,...fetchOptions}=options;
+  const started=now();
+  const slotDeadline=operation?AbortSignal.timeout(15000):null;
+  const signal=slotDeadline&&options.signal?AbortSignal.any([slotDeadline,options.signal]):slotDeadline||options.signal;
+  signal?.throwIfAborted();
+  let sentAt=null;
+  const previous=tail;let release;const turn=new Promise(resolve=>release=resolve);tail=previous.then(()=>turn);
   try{
    // Serialize starts, not response downloads. Aborted queue entries never contact osu!.
-   await previous;signal?.throwIfAborted();
+   if(signal){
+    let stop;
+    try{
+     await Promise.race([previous,new Promise((_,reject)=>{
+      stop=()=>reject(signal.reason);
+      signal.addEventListener('abort',stop,{once:true});
+     })]);
+    }finally{signal.removeEventListener('abort',stop);}
+   }else await previous;
+   signal?.throwIfAborted();
    if(now()<cooldown)return new Response(null,{status:429,headers:{'Retry-After':String(Math.ceil((cooldown-now())/1000))}});
    if(now()<next)await sleep(next-now(),signal);signal?.throwIfAborted();
    if(now()<cooldown)return new Response(null,{status:429});
@@ -25,12 +39,26 @@ export function createOsuApi({lane='player',requireSharedBudget=false,fetchImpl=
     catch(error){if(signal?.aborted)throw error;databaseWarning('shared API scheduling',error);databaseRetryAt=now()+60000;if(requireSharedBudget)throw Error('Shared API scheduling is unavailable; snapshot refresh paused.');}
    }
    signal?.throwIfAborted();next=now()+1100;
-   const result=fetchImpl(url,options);release();release=null;
+   sentAt=now();
+   if(operation){
+    const deadline=AbortSignal.timeout(12000);
+    fetchOptions.signal=options.signal?AbortSignal.any([options.signal,deadline]):deadline;
+   }
+   const result=fetchImpl(url,fetchOptions);release();release=null;
    const response=await result;
    if(response.status===429){const raw=response.headers.get('retry-after');const seconds=Number(raw);const until=raw&&Number.isFinite(seconds)?now()+Math.max(0,seconds)*1000:Date.parse(raw);cooldown=Math.max(cooldown,Number.isFinite(until)?until:now()+60000);
     if(cfg.databaseUrl&&now()>=databaseRetryAt)try{await query(cfg.databaseUrl,"UPDATE wrapped_api_budget SET next_at=GREATEST(next_at,to_timestamp($2 / 1000.0)) WHERE budget_key=$1",[key,cooldown]);}catch{}
    }
    return response;
+  }catch(error){
+   if(operation&&error.name==='TimeoutError'){
+    const end=now();
+    throw Object.assign(new Error('osu! requests are busy. Please try again shortly.'),{
+     name:'TimeoutError',status:503,operation,phase:sentAt===null?'waiting for API slot':'upstream request',
+     waitMs:(sentAt??end)-started,requestMs:sentAt===null?0:end-sentAt
+    });
+   }
+   throw error;
   }finally{release?.();}
  }
  return async function osuFetch(input,options={}){

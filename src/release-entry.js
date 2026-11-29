@@ -6,6 +6,7 @@ function loading(){
 }
 function countdown(){
  root.innerHTML='<main class="release-screen"><div class="release-orbit" aria-hidden="true"></div><section class="release-card"><span class="eyebrow">YOUR YEAR IN RHYTHM</span><h1><span class="release-osu">osu!</span> Wrapped <span>2026</span></h1><p class="release-intro">Your year. One more countdown.</p><div class="release-clock" role="timer" aria-label="Time until release">'+['Days','Hours','Minutes','Seconds'].map((label,i)=>'<div><strong data-count="'+i+'">00</strong><span>'+label+'</span></div>').join('')+'</div><p class="release-date">November 29, 2026 &middot; 00:00 UTC</p><p class="release-message" role="status"></p><a class="release-admin" href="/api/auth/login">If you&#39;re an admin, login here.</a></section></main>';
+ if(new URLSearchParams(location.search).get('error')==='busy')message('Sign-in is temporarily busy. Please wait a moment and connect again.');
  if(new URLSearchParams(location.search).get('error')==='admin')message('This account does not have early access. See you at release!');
 }
 function message(text){root.querySelector('.release-message').textContent=text;}
