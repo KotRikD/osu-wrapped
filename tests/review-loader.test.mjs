@@ -81,9 +81,15 @@ test('choosing essentials during the queue wait skips tag batches on the same ti
    const query=new URL(path,'https://wrapped.invalid').searchParams;
    requests.push([query.get('stage'),query.get('detail'),query.get('client')]);
    if(requests.length===1)return Response.json({queue:{status:'queued',position:2}},{status:202});
-   return Response.json({...full,essentialsOnly:true,skillsets:skipped});
+   return Response.json({...(query.get('stage')==='core'?core:full),essentialsOnly:true,skillsets:skipped});
   }});
  assert.deepEqual(requests,[['core',null,'same-client'],['core','essential','same-client'],['full','essential','same-client']]);
  assert.equal(phases.includes('tags'),false);
  assert.deepEqual(result.data.skillsets,skipped);
+});
+
+test('a completed cache hit prepares artwork without downloading the Wrap again',async()=>{
+ let reads=0,prepared=0;
+ const result=await loadReview({url:'/api/wrapped',fetchImpl:async()=>{reads++;return Response.json(full);},prepare:async()=>{prepared++;}});
+ assert.equal(reads,1);assert.equal(prepared,1);assert.deepEqual(result.data,full);
 });

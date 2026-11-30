@@ -6,7 +6,7 @@ const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 function harness(){
  let options,resolve,reject,requests=0,renders=0,stories=0;
  const notice={innerHTML:''},globalCalls=[];
- const context=vm.createContext({AbortController,essentialsOnly:false,loadingUpgrade:false,data:null,mode:'osu',modeChosen:true,connected:true,loading:false,liveLoading:false,liveData:null,liveClient:null,crypto:{randomUUID:()=>'12345678-1234-1234-1234-123456789abc'},liveMode:'osu',liveError:'',error:'',statsView:'user',scrollAfterLoad:true,tagProgress:null,waitingProgress:null,detailsProgress:null,loadPhase:'core',globalErrors:new Set(),
+ const context=vm.createContext({AbortController,URLSearchParams,previewPlayer:null,essentialsOnly:false,loadingUpgrade:false,data:null,mode:'osu',modeChosen:true,connected:true,loading:false,liveLoading:false,liveData:null,liveClient:null,crypto:{randomUUID:()=>'12345678-1234-1234-1234-123456789abc'},liveMode:'osu',liveError:'',error:'',statsView:'user',scrollAfterLoad:true,tagProgress:null,waitingProgress:null,detailsProgress:null,loadPhase:'core',globalErrors:new Set(),
   loadReview:opts=>{requests++;options=opts;return new Promise((res,rej)=>{resolve=res;reject=rej;});},
   canViewWrapped:()=>true,completionSound:{play:()=>{}},render:()=>{renders++;},scrollToStats:()=>{},firstExperience:()=>true,startExperience:()=>{stories++;},window:{localStorage:{}},
   demo:mode=>({demo:true,mode,user:{username:'Demo'}}),escape:value=>String(value),document:{querySelector:selector=>selector==='[data-background-wrapped]'?notice:null},
@@ -47,4 +47,14 @@ test('live global requests cannot substitute demo snapshots or rerender an open 
  assert.match(source,/if\(data\?\.demo&&!live\)return demoGlobal/);
  assert.ok(!source.includes('button.disabled=loading;'));
  assert.match(source,/if\(!data\?\.demo&&statsView==='global'&&mode===selectedMode\)render/);
+});
+
+test('local player lookup keeps the selected target and mode on staged requests',async()=>{
+ const h=harness();
+ h.context.previewPlayer='Test Player';
+ const work=h.context.load();
+ const url=new URL(h.options.url,'http://localhost');
+ assert.equal(url.searchParams.get('player'),'Test Player');
+ assert.equal(url.searchParams.get('mode'),'osu');
+ h.complete({mode:'osu'});await work;
 });

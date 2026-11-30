@@ -25,7 +25,11 @@ export async function loadReview({url,queueClient=null,essentialChoice=()=>false
  }
  const pending=message=>Object.assign(Error(message),{retryAt:now()+60000});
  onProgress('core');let core=await retry(async()=>{const value=await get('core');if(value.sampleCount===0&&value.mapping?.status!=='ready')throw pending('Mapping eligibility is not ready.');return value;},'core');
+ async function finish(value){
+  onProgress('artwork');await retry(()=>prepare(value),'artwork');return {data:value};
+ }
  essentialMode=Boolean(core.essentialsOnly);onDetailChoice(essentialMode);
+ if(core.loadingStatus?.complete===true)return finish(core);
  const tagsComplete=value=>value.sampleCount===0||(value.skillsets?.total===value.sampleCount&&Number.isInteger(value.skillsets.checked)&&value.skillsets.checked===value.sampleCount);
  if(!essentialMode)onProgress('tags',{checked:core.skillsets?.checked||0,total:core.sampleCount});
  while(!essentialMode&&!tagsComplete(core)){
@@ -48,5 +52,5 @@ export async function loadReview({url,queueClient=null,essentialChoice=()=>false
   if(delay>1500)onProgress('waiting',{phase:'details',message:'Waiting for '+pendingNames+'.',until:now()+delay});
   await sleep(delay,signal);signal?.throwIfAborted();onProgress('details',{checks});
  }
- onProgress('artwork');await retry(()=>prepare(value),'artwork');return {data:value};
+ return finish(value);
 }

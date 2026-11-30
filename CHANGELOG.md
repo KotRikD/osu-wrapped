@@ -2,6 +2,11 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.16 updates
+
+- Reduce Neon transfer by reusing completed Wraps, checking the in-memory beatmapset cache first, and compressing large cache entries. Log database payload sizes to track usage.
+- Look up other players in the local app to preview their Wraps and club percentages.
+
 ## v1.2.15 updates
 
 - Warn users that loading full stats hides their current stats until their full Wrapped is ready.

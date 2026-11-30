@@ -143,3 +143,10 @@ test('an essentials upgrade reuses encrypted scores across batches without expos
  await queue.release(ticket,full);
  assert.deepEqual(decryptReview(stored,secret),full);
 });
+
+test('large repetitive cached results shrink before encryption and round trip',()=>{
+ const value={body:'a long repeatable beatmap title'.repeat(4096)};
+ const encoded=encryptReview(value,secret);
+ assert.ok(encoded.length<value.body.length/4);
+ assert.deepEqual(decryptReview(encoded,secret),value);
+});

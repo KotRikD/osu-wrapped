@@ -1,6 +1,7 @@
 import http from 'node:http';
 import {createServer as createViteServer} from 'vite';
 try{process.loadEnvFile();}catch(error){if(error.code!=='ENOENT')throw error;}
+process.env.WRAPPED_LOCAL_PLAYER_LOOKUP='1';
 const port=Number(process.env.PORT || 8888);
 const server=http.createServer(async(req,res)=>{
  try{

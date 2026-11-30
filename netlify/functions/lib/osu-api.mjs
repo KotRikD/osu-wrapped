@@ -7,7 +7,7 @@ const delay=(ms,signal)=>new Promise((resolve,reject)=>{if(signal?.aborted)retur
 const admission='SELECT budget_key FROM wrapped_api_admit($1,$2)';
 async function databaseQuery(url,sql,params){const {neon}=await import('@neondatabase/serverless');return neon(url).query(sql,params,{fetchOptions:{signal:AbortSignal.timeout(2000)}});}
 export const apiBudget={query:databaseQuery};
-export function createOsuApi({lane='player',requireSharedBudget=false,fetchImpl=(...args)=>fetch(...args),now=Date.now,sleep=delay,query=(...args)=>apiBudget.query(...args),config=()=>({databaseUrl:process.env.DATABASE_URL,clientId:process.env.OSU_CLIENT_ID})}={}){
+export function createOsuApi({sharedCache=false,lane='player',requireSharedBudget=false,fetchImpl=(...args)=>fetch(...args),now=Date.now,sleep=delay,query=(...args)=>apiBudget.query(...args),config=()=>({databaseUrl:process.env.DATABASE_URL,clientId:process.env.OSU_CLIENT_ID})}={}){
  // Each lane can register demand even while another lane waits for database admission.
  const tails=new Map();
  let localStart=Promise.resolve(),next=0,cooldown=0,databaseRetryAt=0,cachedBytes=0;const cache=new Map(),pending=new Map();
@@ -92,16 +92,17 @@ export function createOsuApi({lane='player',requireSharedBudget=false,fetchImpl=
    throw error;
   }finally{if(timing)timing.end=performance.now();release?.();}
  }
+ const fetchCached=sharedCache?createSharedOsuFetch(request):request;
  return async function osuFetch(input,options={}){
   const url=new URL(String(input));if(url.origin!=='https://osu.ppy.sh'||(!url.pathname.startsWith('/api/v2/')&&url.pathname!=='/oauth/token'))return fetchImpl(input,options);
   const match=options.method&&options.method!=='GET'?null:url.pathname.match(/^\/api\/v2\/beatmapsets\/([1-9]\d*)$/);
-  if(!match)return request(input,options);
+  if(!match)return fetchCached(input,options);
   const key=match[1],saved=cache.get(key);options.signal?.throwIfAborted();
   const responseFrom=value=>new Response(value.bytes,{status:200,headers:value.headers});
   if(saved?.until>now())return responseFrom(saved);
   if(pending.has(key)){const value=await pending.get(key);options.signal?.throwIfAborted();return responseFrom(value);}
-  const task=(async()=>{const response=await request(input,{...options,headers:{...Object.fromEntries(new Headers(options.headers)),'x-api-version':'20220705'}});if(!response.ok){const error=new Error('Beatmapset temporarily unavailable');error.response=response;throw error;}const value={bytes:await imageBytes(response,1024*1024),headers:{'content-type':'application/json'},until:now()+21600000};if(cache.has(key))cachedBytes-=cache.get(key).bytes.length;cache.set(key,value);cachedBytes+=value.bytes.length;while(cache.size>128||cachedBytes>32*1024*1024){const oldest=cache.keys().next().value;cachedBytes-=cache.get(oldest).bytes.length;cache.delete(oldest);}return value;})();pending.set(key,task);
+  const task=(async()=>{const response=await fetchCached(input,{...options,headers:{...Object.fromEntries(new Headers(options.headers)),'x-api-version':'20220705'}});if(!response.ok){const error=new Error('Beatmapset temporarily unavailable');error.response=response;throw error;}const value={bytes:await imageBytes(response,1024*1024),headers:{'content-type':'application/json'},until:now()+21600000};if(cache.has(key))cachedBytes-=cache.get(key).bytes.length;cache.set(key,value);cachedBytes+=value.bytes.length;while(cache.size>128||cachedBytes>32*1024*1024){const oldest=cache.keys().next().value;cachedBytes-=cache.get(oldest).bytes.length;cache.delete(oldest);}return value;})();pending.set(key,task);
   try{return responseFrom(await task);}catch(error){if(error.response)return error.response.clone();throw error;}finally{pending.delete(key);}
  };
 }
-export const osuFetch=createSharedOsuFetch(createOsuApi());
+export const osuFetch=createOsuApi({sharedCache:true});

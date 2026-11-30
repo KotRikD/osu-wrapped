@@ -9,6 +9,7 @@ import {adminAllowlist} from './admin-allowlist.mjs';
 import {RELEASE_AT,releaseOpen,isReleaseAdmin} from './release-gate.mjs';
 import {enrichBeatmapAttributes} from './beatmap-attributes.mjs';
 import {recordMappingClubCommunity,readMappingCounts} from './mapping-community.mjs';
+import {assignMappingClub} from '../../../src/mapping-clubs.js';
 import {mappingStats} from './mapping-stats.mjs';
 import {enrichMapDates} from './map-clubs.mjs';
 import {recordClubCommunity,readPlaystyleCounts} from './club-community.mjs';
@@ -23,14 +24,16 @@ import {beatmapAverages} from '../../../src/beatmap-averages.js';
 import {summarize} from '../../../src/summary.js';
 const json=(statusCode,body,extra={})=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...extra},body:JSON.stringify(body)});
 const redirect=(to,setCookies=[])=>({statusCode:302,headers:{Location:to,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'},multiValueHeaders:{'Set-Cookie':setCookies},body:''});
-async function osu(path,token,fresh=false,signin=false){const res=await osuFetch(`https://osu.ppy.sh/api/v2${path}`,{...(fresh?{cache:'reload'}:{}),headers:{Authorization:`Bearer ${token}`,Accept:'application/json','x-api-version':'20220705'},signin,operation:signin?'sign-in profile lookup':path.startsWith('/me')?'profile':path.includes('/scores/best')?'best scores':'osu API'});if(!res.ok){const error=new Error((res.status===429||res.status===503)?'osu! is busy. Please wait a minute and try again.':'Unable to retrieve osu! data. Please try signing in again.');error.status=res.status===401?401:res.status===429?429:res.status===503?503:502;throw error;}return res.json();}
-async function updateCompletedCommunities(review){
+async function osu(path,token,fresh=false,signin=false){const res=await osuFetch(`https://osu.ppy.sh/api/v2${path}`,{...(fresh?{cache:'reload'}:{}),headers:{Authorization:`Bearer ${token}`,Accept:'application/json','x-api-version':'20220705'},signin,operation:signin?'sign-in profile lookup':path.startsWith('/me')?'profile':path.includes('/scores/best')?'best scores':'osu API'});if(!res.ok){if(res.status===404&&/^\/users\/[^/]+(?:\/(?:osu|taiko|fruits|mania))?(?:\?key=username)?$/.test(path))throw Object.assign(Error('That osu! player could not be found.'),{status:400});const error=new Error((res.status===429||res.status===503)?'osu! is busy. Please wait a minute and try again.':'Unable to retrieve osu! data. Please try signing in again.');error.status=res.status===401?401:res.status===429?429:res.status===503?503:502;throw error;}return res.json();}
+async function updateCompletedCommunities(review,readOnly=false){
  const config={databaseUrl:process.env.DATABASE_URL,trackingSecret:process.env.CLUB_TRACKING_SECRET};
  const [playstyle,mapping]=await Promise.all([
-  review.clubCommunity && review.clubCommunity.status!=='unavailable'
+  readOnly ? (review.club?.id ? readPlaystyleCounts(config.databaseUrl,review.year,review.mode) : null)
+   : review.clubCommunity && review.clubCommunity.status!=='unavailable'
    ? readPlaystyleCounts(config.databaseUrl,review.year,review.mode)
    : recordClubCommunity(review,config),
-  review.mapping?.community && review.mapping.community.status!=='unavailable'
+  readOnly ? (assignMappingClub(review.mapping) ? readMappingCounts(config.databaseUrl,review.year,'all') : null)
+   : review.mapping?.community && review.mapping.community.status!=='unavailable'
    ? readMappingCounts(config.databaseUrl,review.year,'all')
    : recordMappingClubCommunity(review,review.mapping,config)
  ]);
@@ -214,6 +217,12 @@ async function handleRequest(event,now){
  }
  if(path==='/api/wrapped'){
   const session=unseal(jar.ow_session||'');if(!sessionValid(session))return json(401,{error:'Sign in with osu! to generate your Wrapped.'});
+  const player=event.queryStringParameters?.player;
+  if(player!==undefined){
+   if(process.env.WRAPPED_LOCAL_PLAYER_LOOKUP!=='1')return json(403,{error:'Player lookup is only available on the local server.'});
+   if(typeof player!=='string'||!player.trim()||!/^[a-zA-Z0-9_ \[\]-]{1,32}$/.test(player))return json(400,{error:'Enter a valid osu! username or numeric user ID.'});
+   if(event.queryStringParameters?.refreshToken)return json(400,{error:'Start a new player lookup to regenerate this preview.'});
+  }
   const requestedMode=event.queryStringParameters?.mode;const validModes=['osu','taiko','fruits','mania'];if(requestedMode!==undefined&&!validModes.includes(requestedMode))return json(400,{error:'Invalid game mode'});
   const stage=event.queryStringParameters?.stage;if(stage!==undefined&&!['core','tags','full'].includes(stage))return json(400,{error:'Invalid loading stage'});
   const essentials=event.queryStringParameters?.detail==='essential';
@@ -226,7 +235,7 @@ async function handleRequest(event,now){
    freshKey=refresh.nonce;
   }
   let ticket={status:'disabled'};
-  if(process.env.DATABASE_URL){
+  if(!player&&process.env.DATABASE_URL){
    const identity=Number.isSafeInteger(session.userId)&&(requestedMode||session.playmode)?{id:session.userId,playmode:session.playmode}:await osu('/me',session.token);
    ticket=await reviewQueue.claim(identity.id,requestedMode||identity.playmode||'osu',queueClient||null);
    // An unavailable queue falls back to the existing paced, staged loader.
@@ -252,7 +261,7 @@ async function handleRequest(event,now){
     {name:'Mod-adjusted attributes',complete:adjusted.complete,...adjusted.progress}];
    return json(200,{...result,beatmapAverages:beatmapAverages(adjusted,mode),loadingStatus:{complete:checks.every(check=>check.complete),checks,retryAfterMs:adjusted.progress.retryAfterMs||1100}});
   }
-  const {user,mode,best}=await reviewCore(session.token,requestedMode,(path,token)=>osu(path,token,Boolean(freshKey)),freshKey);
+  const {user,mode,best}=await reviewCore(session.token,requestedMode,(path,token)=>osu(path,token,Boolean(freshKey)),freshKey,player);
   if(stage==='core'||stage==='tags'){
    const selected=!essentials&&stage==='tags'?await enrichSkillsetTags(best,mode,session.token,checkedTags):restoreSkillsets(best,mode,checkedTags);
    const summary=summarize(user,selected,mode);
@@ -303,8 +312,8 @@ async function handleRequest(event,now){
    }finally{
     const checkpoint=progress&&progress.checkedTags.size+progress.checkedAttributes.size>previousSize?progress:null;
     const saved=await reviewQueue.release(ticket,upgradeScores?{...data,upgradeScores}:data,checkpoint,longRetry);
-    if(ticket.status==='active'&&data?.loadingStatus?.complete&&saved?.status!=='unavailable'){
-     await updateCompletedCommunities(data);
+    if(data?.loadingStatus?.complete&&(player||(ticket.status==='active'&&saved?.status!=='unavailable'))){
+     await updateCompletedCommunities(data,Boolean(player));
      response.body=JSON.stringify(data);
     }
     if(checkpoint&&saved?.status==='unavailable'&&!data?.loadingStatus?.complete)

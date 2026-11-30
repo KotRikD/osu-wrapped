@@ -4,20 +4,32 @@ import {createHash} from 'node:crypto';
 const batches=new AsyncLocalStorage();
 
 export function beginScheduledCall(){
- const calls=batches.getStore();
+ const calls=batches.getStore()?.calls;
  if(!calls)return;
  const call={start:performance.now(),sent:null,end:null,headers:null};
  calls.push(call);
  return call;
 }
 
+export function recordDatabaseRead(category,payload){
+ if(typeof payload!=='string')return;
+ const bytes=Buffer.byteLength(payload),reads=batches.getStore()?.databaseReads;
+ if(!reads){
+  if(category==='completedWrap')console.info('Wrapped cached result read',JSON.stringify({bytes}));
+  return;
+ }
+ const entry=reads[category]??={count:0,bytes:0};
+ entry.count++;
+ entry.bytes+=bytes;
+}
+
 export async function timeBatch({client,stage},work){
- const calls=[];
+ const calls=[],databaseReads={};
  const startedAt=Date.now(),start=performance.now();
  const trace=createHash('sha256').update(client).digest('hex').slice(0,20);
  let result;
  try{
-  result=await batches.run(calls,work);
+  result=await batches.run({calls,databaseReads},work);
   return result.response;
  }finally{
   const end=performance.now();
@@ -38,7 +50,7 @@ export async function timeBatch({client,stage},work){
   console.info('Wrapped batch timing',JSON.stringify({
    trace,stage,startedAt:new Date(startedAt).toISOString(),elapsedMs:Math.round(end-start),
    outcome:!result?'error':data?.loadingStatus?.complete?'complete':'progress',
-   apiCalls,slotWaitMs:Math.round(slotWaitMs),upstreamMs:Math.round(upstreamMs),pending
+   databaseReads,apiCalls,slotWaitMs:Math.round(slotWaitMs),upstreamMs:Math.round(upstreamMs),pending
   }));
  }
 }

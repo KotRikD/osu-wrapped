@@ -1,3 +1,4 @@
+import {recordDatabaseRead} from './batch-timing.mjs';
 import {databaseWarning} from './database-diagnostics.mjs';
 import {createHmac,randomUUID,createHash} from 'node:crypto';
 import {reviewStorage,encryptReview,decryptReview} from './review-storage.mjs';
@@ -44,6 +45,7 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
    for(let attempt=0;attempt<2;attempt++){
     const rows=await query(cfg.databaseUrl,'SELECT wrapped_review_claim_v2($1,$2,$3,$4) AS job',[budget,job,worker,client]);value=rows[0]?.job;
     if(value?.status!=='complete')break;
+    recordDatabaseRead('completedWrap',value.result);
     const data=decryptReview(value.result,cfg.secret);if(!data)throw Error('Invalid saved review');
     delete data.upgradeScores;
     if(Array.isArray(data.favoriteScoreMaps?.mappers)&&Array.isArray(data.favoriteScoreMaps?.artists)&&(!data.skillsets?.rows?.length||data.skillsets.rows.every(row=>Array.isArray(row.maps))))return {status:'complete',data};
@@ -108,6 +110,7 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
   }
   if(!rows.length)throw Object.assign(Error('Your profile job is being resumed. Please wait.'),{status:503});
   if(!rows[0].result)return checkpoint;
+  recordDatabaseRead('checkpoint',rows[0].result);
   const saved=decryptReview(rows[0].result,cfg.secret);
   if(saved?.essentialsOnly&&Array.isArray(saved.upgradeScores))return {...checkpoint,upgrade:saved};
   if(!Array.isArray(saved?.checkedTags)||(saved.checkedAttributes!==undefined&&!Array.isArray(saved.checkedAttributes)))
