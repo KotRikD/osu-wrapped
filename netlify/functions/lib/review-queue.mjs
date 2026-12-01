@@ -98,7 +98,7 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
   try{const rows=await query(cfg.databaseUrl,'SELECT total FROM wrapped_review_generation_stats WHERE id=1');const total=Number(rows[0]?.total);return Number.isSafeInteger(total)&&total>=0?total:null;}
   catch(error){databaseWarning('generated Wrapped counter',error);return null;}
  },async readCheckpoint(ticket){
-  const checkpoint={checkedTags:new Map(),checkedAttributes:new Map()};
+  const checkpoint={checkedTags:new Map(),checkedAttributes:new Map(),dates:new Map()};
   if(ticket.status!=='active')return checkpoint;
   const cfg=config();
   let rows;
@@ -115,11 +115,11 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
   if(saved?.essentialsOnly&&Array.isArray(saved.upgradeScores))return {...checkpoint,upgrade:saved};
   if(!Array.isArray(saved?.checkedTags)||(saved.checkedAttributes!==undefined&&!Array.isArray(saved.checkedAttributes)))
    throw Object.assign(Error('Unable to read saved generation checks. Please retry.'),{status:503});
-  return {checkedTags:new Map(saved.checkedTags),checkedAttributes:new Map(saved.checkedAttributes),...(saved.upgrade?{upgrade:saved.upgrade}:{})};
+  return {checkedTags:new Map(saved.checkedTags),checkedAttributes:new Map(saved.checkedAttributes),dates:new Map(saved.dates),...(saved.upgrade?{upgrade:saved.upgrade}:{})};
  },async release(ticket,data,checkpoint=null,longRetry=false){
   if(ticket.status!=='active')return;
   const cfg=config(),complete=data?.loadingStatus?.complete===true;
-  const payload=complete?data:checkpoint?{checkedTags:[...checkpoint.checkedTags],checkedAttributes:[...checkpoint.checkedAttributes],upgrade:checkpoint.upgrade}:null;
+  const payload=complete?data:checkpoint?{checkedTags:[...checkpoint.checkedTags],checkedAttributes:[...checkpoint.checkedAttributes],dates:[...(checkpoint.dates||[])],upgrade:checkpoint.upgrade}:null;
   const result=payload?encryptReview(payload,cfg.secret):null;
   const params=[ticket.budget,ticket.job,ticket.worker,complete,result];
   let progressUpdate='';

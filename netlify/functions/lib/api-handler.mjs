@@ -247,7 +247,7 @@ async function handleRequest(event,now){
    }
   }
   let upgradeScores;
-  const generate=async({checkedTags,checkedAttributes,upgrade})=>{
+  const generate=async({checkedTags,checkedAttributes,dates,upgrade})=>{
   if(upgrade){
    const {upgradeScores:scores,...review}=upgrade;
    const mode=review.mode;
@@ -268,7 +268,7 @@ async function handleRequest(event,now){
    const mapping=summary.sampleCount===0?await mappingStats(user.id,session.token):{status:'pending'};
    return json(200,{...summary,essentialsOnly:essentials,mapping,loadStage:stage});
   }
-  const [enriched,popularBeatmapsets,taggedScores,creditedScores]=await Promise.all([enrichMapDates(best,session.token),globalStats.popularBeatmapsets(mode),essentials?best:enrichSkillsetTags(best,mode,session.token,checkedTags),enrichMapperCredits(best,session.token)]);
+  const [enriched,popularBeatmapsets,taggedScores,creditedScores]=await Promise.all([enrichMapDates(best,session.token,dates),globalStats.popularBeatmapsets(mode),essentials?best:enrichSkillsetTags(best,mode,session.token,checkedTags),enrichMapperCredits(best,session.token)]);
   const credited=enriched.map((score,index)=>({...score,beatmap:{...score.beatmap,...(Array.isArray(creditedScores[index]?.beatmap?.owners)?{owners:creditedScores[index].beatmap.owners}:{})},wrappedSkillsets:taggedScores[index]?.wrappedSkillsets}));
   const withAttributes=essentials?credited:await enrichBeatmapAttributes(credited,mode,session.token,checkedAttributes);
   const summary=summarize(user,withAttributes,mode,{popularBeatmapsets});
@@ -300,9 +300,10 @@ async function handleRequest(event,now){
   return json(200,{...summary,essentialsOnly:essentials,loadingStatus,mapping,...medal});
   };
   return await timeBatch({client:queueClient||ticket.job||session.token,stage:stage||'full'},async()=>{
-   let response,data=null,progress,previousSize,longRetry=false;
+   let response,data=null,progress,previousSize,previousDates,longRetry=false;
    try{
     progress=await reviewQueue.readCheckpoint(ticket);
+    previousDates=new Map(progress.dates);
     previousSize=progress.checkedTags.size+progress.checkedAttributes.size;
     response=await generate(progress);
     if(response.statusCode===200)data=JSON.parse(response.body);
@@ -310,7 +311,8 @@ async function handleRequest(event,now){
     longRetry=error.name!=='TimeoutError'&&[429,503].includes(error.status);
     throw error;
    }finally{
-    const checkpoint=progress&&progress.checkedTags.size+progress.checkedAttributes.size>previousSize?progress:null;
+    const datesChanged=previousDates&&Array.from(progress.dates).some(([id,entry])=>previousDates.get(id)!==entry);
+    const checkpoint=progress&&(datesChanged||progress.checkedTags.size+progress.checkedAttributes.size>previousSize)?progress:null;
     const saved=await reviewQueue.release(ticket,upgradeScores?{...data,upgradeScores}:data,checkpoint,longRetry);
     if(data?.loadingStatus?.complete&&(player||(ticket.status==='active'&&saved?.status!=='unavailable'))){
      await updateCompletedCommunities(data,Boolean(player));

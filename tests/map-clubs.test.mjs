@@ -12,3 +12,19 @@ test('failed and mismatched map lookups do not infer a ranked year or break a re
  const enrich=createMapDateEnricher({fetchImpl:async url=>Number(url.split('/').pop())===1?Response.json({id:999,ranked_date:'2010-01-01T00:00:00Z'}):new Response('unavailable',{status:503})});
  const result=await enrich([score(1),score(2)],'private');assert.ok(result.every(row=>row.beatmapset.ranked_date===null));assert.ok(!summarize({},result,'osu').club.matches.some(row=>['timecapsule','class2026','crowdfavorites'].includes(row.id)));
 });
+
+test('ranked dates resume on cold workers and an unavailable mapset cannot block completion',async()=>{
+ let clock=0;const calls=[];
+ const fetchImpl=async url=>{
+  const id=Number(url.split('/').pop());calls.push(id);
+  return id===2?new Response(null,{status:503}):Response.json({id,ranked_date:'2010-01-01'});
+ };
+ let dates=new Map(),result;
+ for(let attempt=1;attempt<=3;attempt++){
+  result=await createMapDateEnricher({fetchImpl,now:()=>clock})([score(1),score(2)],'token',dates);
+  assert.equal(result.complete,attempt===3);
+  dates=new Map(JSON.parse(JSON.stringify([...dates])));clock+=6000;
+ }
+ assert.deepEqual(calls,[1,2,2,2]);assert.equal(result.progress.unavailableCount,1);
+ assert.equal(result[0].beatmapset.ranked_date,'2010-01-01');assert.equal(result[1].beatmapset.ranked_date,null);
+});
