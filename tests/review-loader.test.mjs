@@ -93,3 +93,12 @@ test('a completed cache hit prepares artwork without downloading the Wrap again'
  const result=await loadReview({url:'/api/wrapped',fetchImpl:async()=>{reads++;return Response.json(full);},prepare:async()=>{prepared++;}});
  assert.equal(reads,1);assert.equal(prepared,1);assert.deepEqual(result.data,full);
 });
+
+test('one unavailable difficulty lets a full Wrap finish with partial tag coverage',async()=>{
+ const stages=[],partial={...core.skillsets,checked:1,unavailable:1,total:2};
+ await loadReview({url:'/api/wrapped',fetchImpl:async url=>{
+  const stage=new URL(url,'https://wrapped.invalid').searchParams.get('stage');stages.push(stage);
+  return Response.json(stage==='core'?{...core,skillsets:{...partial,unavailable:0}}:{...(stage==='full'?full:core),skillsets:partial});
+ }});
+ assert.deepEqual(stages,['core','tags','full']);
+});

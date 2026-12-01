@@ -247,30 +247,30 @@ async function handleRequest(event,now){
    }
   }
   let upgradeScores;
-  const generate=async({checkedTags,checkedAttributes,dates,upgrade})=>{
+  const generate=async({checkedTags,checkedAttributes,dates,tagFailures,attributeFailures,upgrade})=>{
   if(upgrade){
    const {upgradeScores:scores,...review}=upgrade;
    const mode=review.mode;
-   const tagged=stage==='tags'?await enrichSkillsetTags(scores,mode,session.token,checkedTags):restoreSkillsets(scores,mode,checkedTags);
+   const tagged=stage==='tags'?await enrichSkillsetTags(scores,mode,session.token,checkedTags,tagFailures):restoreSkillsets(scores,mode,checkedTags);
    const skillsets=skillsetSummary(tagged,mode);
    const result={...review,essentialsOnly:false,skillsets};
    delete result.loadingStatus;
    if(stage==='core'||stage==='tags')return json(200,{...result,loadStage:stage});
-   const adjusted=await enrichBeatmapAttributes(scores,mode,session.token,checkedAttributes);
-   const checks=[{name:'Community user tags',complete:skillsets.checked===review.sampleCount,checked:skillsets.checked,total:review.sampleCount},
+   const adjusted=await enrichBeatmapAttributes(scores,mode,session.token,checkedAttributes,ticket.status==='active'?attributeFailures:undefined);
+   const checks=[{name:'Community user tags',complete:skillsets.checked+(skillsets.unavailable||0)===review.sampleCount,checked:skillsets.checked,total:review.sampleCount},
     {name:'Mod-adjusted attributes',complete:adjusted.complete,...adjusted.progress}];
    return json(200,{...result,beatmapAverages:beatmapAverages(adjusted,mode),loadingStatus:{complete:checks.every(check=>check.complete),checks,retryAfterMs:adjusted.progress.retryAfterMs||1100}});
   }
   const {user,mode,best}=await reviewCore(session.token,requestedMode,(path,token)=>osu(path,token,Boolean(freshKey)),freshKey,player);
   if(stage==='core'||stage==='tags'){
-   const selected=!essentials&&stage==='tags'?await enrichSkillsetTags(best,mode,session.token,checkedTags):restoreSkillsets(best,mode,checkedTags);
+   const selected=!essentials&&stage==='tags'?await enrichSkillsetTags(best,mode,session.token,checkedTags,tagFailures):restoreSkillsets(best,mode,checkedTags);
    const summary=summarize(user,selected,mode);
    const mapping=summary.sampleCount===0?await mappingStats(user.id,session.token):{status:'pending'};
    return json(200,{...summary,essentialsOnly:essentials,mapping,loadStage:stage});
   }
-  const [enriched,popularBeatmapsets,taggedScores,creditedScores]=await Promise.all([enrichMapDates(best,session.token,dates),globalStats.popularBeatmapsets(mode),essentials?best:enrichSkillsetTags(best,mode,session.token,checkedTags),enrichMapperCredits(best,session.token)]);
+  const [enriched,popularBeatmapsets,taggedScores,creditedScores]=await Promise.all([enrichMapDates(best,session.token,dates),globalStats.popularBeatmapsets(mode),essentials?best:enrichSkillsetTags(best,mode,session.token,checkedTags,tagFailures),enrichMapperCredits(best,session.token)]);
   const credited=enriched.map((score,index)=>({...score,beatmap:{...score.beatmap,...(Array.isArray(creditedScores[index]?.beatmap?.owners)?{owners:creditedScores[index].beatmap.owners}:{})},wrappedSkillsets:taggedScores[index]?.wrappedSkillsets}));
-  const withAttributes=essentials?credited:await enrichBeatmapAttributes(credited,mode,session.token,checkedAttributes);
+  const withAttributes=essentials?credited:await enrichBeatmapAttributes(credited,mode,session.token,checkedAttributes,ticket.status==='active'?attributeFailures:undefined);
   const summary=summarize(user,withAttributes,mode,{popularBeatmapsets});
   const [mapping,medal]=await Promise.all([mappingStats(user.id,session.token),rarestMedal(user.user_achievements)]);
   const medalComplete=!Array.isArray(user.user_achievements)||!user.user_achievements.some(row=>new Date(row.achieved_at).getUTCFullYear()===2026)||Boolean(medal.medalRarityUpdatedAt);
@@ -280,7 +280,7 @@ async function handleRequest(event,now){
    {name:'Mod-adjusted attributes',complete:withAttributes.complete!==false,...withAttributes.progress},
    {name:'Mapping catalogue',complete:mapping.status==='ready',checked:mapping.checkedPages,unit:'pages',retryAfterMs:1100},
    {name:'Medal rarity',complete:medalComplete,retryAfterMs:60000},
-   {name:'Community user tags',complete:summary.skillsets.checked===summary.sampleCount,checked:summary.skillsets.checked,total:summary.sampleCount,retryAfterMs:1100}
+   {name:'Community user tags',complete:summary.skillsets.checked+(summary.skillsets.unavailable||0)===summary.sampleCount,checked:summary.skillsets.checked,total:summary.sampleCount,retryAfterMs:1100}
   ];
   if(essentials){
    for(const field of Object.values(summary.beatmapAverages.metrics))delete field.adjusted;
@@ -300,10 +300,12 @@ async function handleRequest(event,now){
   return json(200,{...summary,essentialsOnly:essentials,loadingStatus,mapping,...medal});
   };
   return await timeBatch({client:queueClient||ticket.job||session.token,stage:stage||'full'},async()=>{
-   let response,data=null,progress,previousSize,previousDates,longRetry=false;
+   let response,data=null,progress,previousSize,previousDates,previousFailures,previousAttributeFailures,longRetry=false;
    try{
     progress=await reviewQueue.readCheckpoint(ticket);
     previousDates=new Map(progress.dates);
+    previousFailures=new Map(progress.tagFailures);
+    previousAttributeFailures=new Map(progress.attributeFailures);
     previousSize=progress.checkedTags.size+progress.checkedAttributes.size;
     response=await generate(progress);
     if(response.statusCode===200)data=JSON.parse(response.body);
@@ -312,7 +314,9 @@ async function handleRequest(event,now){
     throw error;
    }finally{
     const datesChanged=previousDates&&Array.from(progress.dates).some(([id,entry])=>previousDates.get(id)!==entry);
-    const checkpoint=progress&&(datesChanged||progress.checkedTags.size+progress.checkedAttributes.size>previousSize)?progress:null;
+    const failuresChanged=previousFailures&&Array.from(progress.tagFailures).some(([id,count])=>previousFailures.get(id)!==count);
+    const attributeFailuresChanged=previousAttributeFailures&&Array.from(progress.attributeFailures).some(([key,count])=>previousAttributeFailures.get(key)!==count);
+    const checkpoint=progress&&(attributeFailuresChanged||failuresChanged||datesChanged||progress.checkedTags.size+progress.checkedAttributes.size>previousSize)?progress:null;
     const saved=await reviewQueue.release(ticket,upgradeScores?{...data,upgradeScores}:data,checkpoint,longRetry);
     if(data?.loadingStatus?.complete&&(player||(ticket.status==='active'&&saved?.status!=='unavailable'))){
      await updateCompletedCommunities(data,Boolean(player));

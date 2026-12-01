@@ -45,8 +45,9 @@ export async function timeBatch({client,stage},work){
   const data=result?.data;
   const pending=(data?.loadingStatus?.checks||[]).filter(check=>!check.complete)
    .map(({name,checked,total})=>({name,checked,total}));
-  if(stage==='tags'&&data?.skillsets&&data.skillsets.checked<data.sampleCount)
-   pending.push({name:'Community user tags',checked:data.skillsets.checked,total:data.sampleCount});
+  const processedTags=data?.skillsets?.checked+(data?.skillsets?.unavailable||0);
+  if(stage==='tags'&&processedTags<data?.sampleCount)
+   pending.push({name:'Community user tags',checked:processedTags,total:data.sampleCount});
   console.info('Wrapped batch timing',JSON.stringify({
    trace,stage,startedAt:new Date(startedAt).toISOString(),elapsedMs:Math.round(end-start),
    outcome:!result?'error':data?.loadingStatus?.complete?'complete':'progress',

@@ -76,3 +76,20 @@ test('skillset searches preserve the selected game mode on stats and slides',()=
   }
  }
 });
+
+test('missing tag metadata is terminal, without treating an unavailable difficulty as checked',async()=>{
+ const checked=new Map(),rows=[score(),score(99)];
+ const enrich=createSkillsetEnricher({fetchImpl:async()=>Response.json(fixture)});
+ const result=skillsetSummary(await enrich(rows,'osu','token',checked),'osu');
+ assert.equal(result.checked,1);assert.equal(result.unavailable,1);assert.equal(result.tagged,1);
+ assert.equal(result.rows[0].percentage,50);
+});
+test('real tag failures are bounded across workers and a later success within the budget wins',async()=>{
+ const failures=new Map(),checked=new Map(),rows=[score(),score(10,2)];
+ rows[1].beatmap.id=20;
+ for(let attempt=1;attempt<=3;attempt++){
+  const enrich=createSkillsetEnricher({fetchImpl:async url=>url.endsWith('/1')&&attempt===2?Response.json(fixture):new Response(null,{status:503})});
+  const result=skillsetSummary(await enrich(rows,'osu','token',checked,failures),'osu');
+  assert.equal(result.checked,attempt>=2?1:0);assert.equal(result.unavailable||0,attempt===3?1:0);
+ }
+});

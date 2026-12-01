@@ -20,14 +20,15 @@ function batchProgress(previous,data,longRetry){
  }
  if(data){
   record('stage',data.loadingStatus?3:data.loadStage==='tags'?2:1);
-  record('tags',data.skillsets?.checked);
+  const processedTags=data.skillsets?.checked+(data.skillsets?.unavailable||0);
+  record('tags',processedTags);
   for(const check of data.loadingStatus?.checks||[]){
    record(check.name,check.checked);
    if(check.complete)record(check.name+' complete',1);
   }
   // The loader backs off for a minute when a tag batch cannot improve coverage.
-  if(data.loadStage==='tags'&&data.skillsets?.checked<data.sampleCount&&
-     data.skillsets.checked<=(previous.tags??0))longRetry=true;
+  if(data.loadStage==='tags'&&processedTags<data.sampleCount&&
+     processedTags<=(previous.tags??0))longRetry=true;
   if(data.loadStage==='core'&&data.sampleCount===0&&data.mapping?.status!=='ready')longRetry=true;
   if(data.loadingStatus?.retryAfterMs>=30000)longRetry=true;
  }
@@ -98,7 +99,7 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
   try{const rows=await query(cfg.databaseUrl,'SELECT total FROM wrapped_review_generation_stats WHERE id=1');const total=Number(rows[0]?.total);return Number.isSafeInteger(total)&&total>=0?total:null;}
   catch(error){databaseWarning('generated Wrapped counter',error);return null;}
  },async readCheckpoint(ticket){
-  const checkpoint={checkedTags:new Map(),checkedAttributes:new Map(),dates:new Map()};
+  const checkpoint={checkedTags:new Map(),checkedAttributes:new Map(),dates:new Map(),tagFailures:new Map(),attributeFailures:new Map()};
   if(ticket.status!=='active')return checkpoint;
   const cfg=config();
   let rows;
@@ -115,11 +116,11 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
   if(saved?.essentialsOnly&&Array.isArray(saved.upgradeScores))return {...checkpoint,upgrade:saved};
   if(!Array.isArray(saved?.checkedTags)||(saved.checkedAttributes!==undefined&&!Array.isArray(saved.checkedAttributes)))
    throw Object.assign(Error('Unable to read saved generation checks. Please retry.'),{status:503});
-  return {checkedTags:new Map(saved.checkedTags),checkedAttributes:new Map(saved.checkedAttributes),dates:new Map(saved.dates),...(saved.upgrade?{upgrade:saved.upgrade}:{})};
+  return {checkedTags:new Map(saved.checkedTags),checkedAttributes:new Map(saved.checkedAttributes),dates:new Map(saved.dates),tagFailures:new Map(saved.tagFailures),attributeFailures:new Map(saved.attributeFailures),...(saved.upgrade?{upgrade:saved.upgrade}:{})};
  },async release(ticket,data,checkpoint=null,longRetry=false){
   if(ticket.status!=='active')return;
   const cfg=config(),complete=data?.loadingStatus?.complete===true;
-  const payload=complete?data:checkpoint?{checkedTags:[...checkpoint.checkedTags],checkedAttributes:[...checkpoint.checkedAttributes],dates:[...(checkpoint.dates||[])],upgrade:checkpoint.upgrade}:null;
+  const payload=complete?data:checkpoint?{checkedTags:[...checkpoint.checkedTags],checkedAttributes:[...checkpoint.checkedAttributes],dates:[...(checkpoint.dates||[])],tagFailures:[...(checkpoint.tagFailures||[])],attributeFailures:[...(checkpoint.attributeFailures||[])],upgrade:checkpoint.upgrade}:null;
   const result=payload?encryptReview(payload,cfg.secret):null;
   const params=[ticket.budget,ticket.job,ticket.worker,complete,result];
   let progressUpdate='';

@@ -13,7 +13,8 @@ export function createOsuApi({sharedCache=false,lane='player',requireSharedBudge
  let localStart=Promise.resolve(),next=0,cooldown=0,databaseRetryAt=0,cachedBytes=0;const cache=new Map(),pending=new Map();
  async function request(url,options){
   if(!['player','snapshot'].includes(lane))throw Error('Invalid API lane');
-  const {operation,signin,...fetchOptions}=options;
+  const {operation,signin,onSlotWait,...fetchOptions}=options;
+  onSlotWait?.(true);
   const requestLane=lane==='player'&&signin?'signin':lane;
   const started=now();
   const slotDeadline=operation?AbortSignal.timeout(15000):null;
@@ -74,6 +75,7 @@ export function createOsuApi({sharedCache=false,lane='player',requireSharedBudge
     fetchOptions.signal=options.signal?AbortSignal.any([options.signal,deadline]):deadline;
    }
    if(timing)timing.sent=performance.now();
+   onSlotWait?.(false);
    const result=fetchImpl(url,fetchOptions);release();release=null;
    const response=await result;
    if(timing)timing.headers=performance.now();

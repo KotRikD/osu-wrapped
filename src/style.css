@@ -977,3 +977,10 @@ footer .brand .footer-osu-logo{font-family:'Aller Logo',sans-serif;font-weight:7
 .essential-choice{display:inline-flex;align-items:flex-start;gap:.7rem;max-width:26rem;margin:.6rem auto;padding:.8rem 1rem;text-align:left;border:1px solid currentColor;border-radius:.6rem;cursor:pointer}
 .essential-choice input{flex:none;margin:.2rem 0 0;accent-color:#ff80b4}
 .review-loading .essential-choice small{display:block;margin:.25rem 0 0;line-height:1.45}
+
+.site-footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.site-footer>.brand{justify-self:start}
+.site-footer>span:not(.footer-meta){text-align:center}
+.site-footer .footer-meta{justify-self:end}
+.site-footer a[href="https://x.com/ronaldonater"]{text-decoration:underline;text-underline-offset:2px}
+@media(max-width:700px){.site-footer{grid-template-columns:1fr;justify-items:center}.site-footer>.brand,.site-footer .footer-meta{justify-self:center}}

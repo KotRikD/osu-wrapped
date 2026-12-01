@@ -2,6 +2,11 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.18 updates
+
+- Added a footer support message and link to @ronaldonater on X for issue reports.
+- Applied the same fix for ranked-date progress to every other edge case.
+
 ## v1.2.17 updates
 
 - Save ranked-date progress between batches and let a Wrap finish if a mapset date remains unavailable after three attempts.

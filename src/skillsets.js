@@ -2,8 +2,9 @@ import {savedBeatmapCover} from './beatmap-cover.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const skillsetLabel=name=>({alt:'Alt',speedjack:'Speedjacks',wristjack:'Wristjacks'}[name]||name.replace(/[_-]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()));
 export function skillsetSummary(scores,mode='osu'){
- let checked=0,tagged=0;const counts=new Map(),maps=new Map();
- for(const score of scores){const value=score.wrappedSkillsets;if(value?.status!=='ready'||value.mode!==mode)continue;checked++;
+ let checked=0,tagged=0,unavailable=0;const counts=new Map(),maps=new Map();
+ for(const score of scores){const value=score.wrappedSkillsets;if(value?.final&&value.status==='unavailable'&&value.mode===mode)unavailable++;
+  if(value?.status!=='ready'||value.mode!==mode)continue;checked++;
   const names=[...new Set((value.names||[]).filter(name=>typeof name==='string'&&/^skillset\/[a-z][a-z0-9_-]{0,50}$/.test(name)))];
   if(names.length)tagged++;for(const name of names){
    counts.set(name,(counts.get(name)||0)+1);
@@ -13,9 +14,9 @@ export function skillsetSummary(scores,mode='osu'){
    const set=score.beatmapset||{};entries.set(id,{id,setId:set.id??score.beatmap?.beatmapset_id,title:set.title||'Unknown beatmap',artist:set.artist||'Unknown artist',creator:set.creator||'Unknown mapper',version:score.beatmap?.version||'Unknown difficulty',cover:set.covers?.['cover@2x']||set.covers?.cover||null,count:1});
   }
  }
- const total=scores.length;return {status:checked===total&&total?'ready':checked?'partial':'unavailable',total,checked,tagged,rows:[...counts].map(([tag,count])=>({tag,name:skillsetLabel(tag.slice(9)),count,maps:[...(maps.get(tag)?.values()||[])],percentage:total?count/total*100:0})).sort((a,b)=>b.count-a.count||a.tag.localeCompare(b.tag))};
+ const total=scores.length;return {status:checked===total&&total?'ready':checked?'partial':'unavailable',total,checked,tagged,...(unavailable?{unavailable}:{}),rows:[...counts].map(([tag,count])=>({tag,name:skillsetLabel(tag.slice(9)),count,maps:[...(maps.get(tag)?.values()||[])],percentage:total?count/total*100:0})).sort((a,b)=>b.count-a.count||a.tag.localeCompare(b.tag))};
 }
-export function skillsetCoverage(stats){return stats.tagged+' of '+stats.total+' selected scores have community skillset tags · '+stats.checked+' checked';}
+export function skillsetCoverage(stats){return stats.tagged+' of '+stats.total+' selected scores have community skillset tags · '+stats.checked+' checked'+(stats.unavailable?' · '+stats.unavailable+' unavailable':'');}
 export function skillsetsMarkup(data,{story=false}={}){
  const stats=data?.skillsets;if(!stats?.total||(!story&&!stats.rows?.length))return '';
  const rows=story?(stats.rows||[]).slice(0,5):(stats.rows||[]);

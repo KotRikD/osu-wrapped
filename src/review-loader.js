@@ -30,12 +30,13 @@ export async function loadReview({url,queueClient=null,essentialChoice=()=>false
  }
  essentialMode=Boolean(core.essentialsOnly);onDetailChoice(essentialMode);
  if(core.loadingStatus?.complete===true)return finish(core);
- const tagsComplete=value=>value.sampleCount===0||(value.skillsets?.total===value.sampleCount&&Number.isInteger(value.skillsets.checked)&&value.skillsets.checked===value.sampleCount);
- if(!essentialMode)onProgress('tags',{checked:core.skillsets?.checked||0,total:core.sampleCount});
+ const processedTags=value=>(value.skillsets?.checked??0)+(value.skillsets?.unavailable??0);
+ const tagsComplete=value=>value.sampleCount===0||(value.skillsets?.total===value.sampleCount&&Number.isInteger(value.skillsets.checked)&&processedTags(value)===value.sampleCount);
+ if(!essentialMode)onProgress('tags',{checked:processedTags(core),total:core.sampleCount});
  while(!essentialMode&&!tagsComplete(core)){
   core=await retry(async()=>{const value=await get('tags',core.mode);if(value.user.id!==core.user.id||value.sampleCount!==core.sampleCount)throw Object.assign(Error('Your score selection changed. Please reload the page.'),{status:409});
-   const checked=value.skillsets?.checked;if(!Number.isInteger(checked)||checked<=(core.skillsets?.checked||0)||checked>core.sampleCount||value.skillsets.total!==core.sampleCount)throw pending('User tags are still loading.');return value;},'tags');
-  onProgress('tags',{checked:core.skillsets.checked,total:core.sampleCount});
+   const checked=processedTags(value);if(!Number.isInteger(checked)||checked<=processedTags(core)||checked>core.sampleCount||value.skillsets.total!==core.sampleCount)throw pending('User tags are still loading.');return value;},'tags');
+  onProgress('tags',{checked:processedTags(core),total:core.sampleCount});
  }
  onProgress('details');let value,previousProgress='',stalled=0;
  for(;;){

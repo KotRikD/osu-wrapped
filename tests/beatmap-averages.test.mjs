@@ -33,3 +33,52 @@ test('official attributes are deduplicated, cached and bounded to 24 uncached co
 test('difficulty failures preserve original scores and do not fabricate adjusted stars',async()=>{
  const input=[score(['DT'])],enrich=createBeatmapAttributeEnricher({fetchImpl:async()=>{throw Error('offline');}});const output=await enrich(input,'osu','test');assert.equal(output[0],input[0]);assert.equal(scoreBeatmapValues(output[0],'osu').adjusted.stars,null);
 });
+
+test('attribute retries survive cold workers, keep successful lookups, and finish with partial coverage',async()=>{
+ const rows=[1,2,3].map(id=>score(['HR'],{id,beatmap:{id,mode:'osu'}}));
+ let checked=new Map(),failures=new Map();
+ const calls=[];
+ for(let batch=1;batch<=3;batch++){
+  const enrich=createBeatmapAttributeEnricher({fetchImpl:async url=>{
+   const id=Number(url.split('/').at(-2));calls.push(id);
+   if(id===3)return Response.json({attributes:{}});
+   if(id===2&&batch===1)return new Response(null,{status:503});
+   return Response.json({attributes:{star_rating:6}});
+  }});
+  const result=await enrich(rows,'osu','test',checked,failures);
+  assert.equal(result.complete,batch===3);
+  assert.equal(result[0].wrappedAttributes.star_rating,6);
+  if(batch>=2)assert.equal(result[1].wrappedAttributes.star_rating,6);
+  assert.equal(result[2].wrappedAttributes,undefined);
+  assert.equal(result.progress.unavailableCount,batch===3?1:0);
+  checked=new Map(JSON.parse(JSON.stringify([...checked])));
+  failures=new Map(JSON.parse(JSON.stringify([...failures])));
+ }
+ assert.deepEqual(calls,[1,2,3,2,3,3]);
+});
+test('polling a cached attribute failure does not spend retry attempts',async()=>{
+ let clock=0,calls=0;
+ const enrich=createBeatmapAttributeEnricher({now:()=>clock,fetchImpl:async()=>{calls++;throw Error('offline');}});
+ const run=()=>enrich([score(['HR'])],'osu','test');
+ for(let i=0;i<5;i++)assert.equal((await run()).complete,false);
+ assert.equal(calls,1);clock+=61000;assert.equal((await run()).complete,false);
+ clock+=61000;assert.equal((await run()).complete,true);assert.equal(calls,3);
+});
+
+test('attribute slot waits and rate limits preserve the full retry budget',async()=>{
+ let attempt=0;
+ const enrich=createBeatmapAttributeEnricher({fetchImpl:async(url,options)=>{
+  attempt++;
+  options.onSlotWait(true);
+  if(attempt<=4)throw new DOMException('Still waiting','TimeoutError');
+  options.onSlotWait(false);
+  if(attempt<=8)return new Response(null,{status:429});
+  return Response.json({attributes:{star_rating:6}});
+ }});
+ const failures=new Map(),checked=new Map();
+ for(let i=0;i<8;i++){
+  const result=await enrich([score(['HR'])],'osu','test',checked,failures);
+  assert.equal(result.complete,false);assert.equal(failures.size,0);
+ }
+ assert.equal((await enrich([score(['HR'])],'osu','test',checked,failures)).complete,true);
+});
