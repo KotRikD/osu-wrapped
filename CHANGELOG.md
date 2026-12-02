@@ -2,6 +2,12 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.19 updates
+
+- Show member counts alongside mapping club percentages.
+- Preserve queue time and saved progress for returning tabs for up to 30 minutes. Existing queues need the scripts/sql/review-queue-resume.sql migration.
+- Cache valid worldwide Wrap counts on the Netlify CDN.
+
 ## v1.2.18 updates
 
 - Added a footer support message and link to @ronaldonater on X for issue reports.
