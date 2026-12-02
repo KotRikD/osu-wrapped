@@ -2,6 +2,10 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.20 updates
+
+- Rename the Global Stats label to "TOTAL PLAYS RECORDED IN 2026".
+
 ## v1.2.19 updates
 
 - Show member counts alongside mapping club percentages.
