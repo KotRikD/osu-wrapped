@@ -46,6 +46,7 @@ export function openAdminPanel(base='/api'){
  <fieldset disabled>
   <label><input type="checkbox" name="generationPaused"><span><strong>Pause new generations</strong><small>People already queued can finish. New requests and refreshes are paused.</small></span></label>
   <label><input type="checkbox" name="maintenance"><span><strong>Close for maintenance</strong><small>Visitors see a maintenance screen. Wait for the queue to finish before closing.</small></span></label>
+  <label><input type="checkbox" name="seasonClosed"><span><strong>Close for the season</strong><small>Visitors see the goodbye screen. Wait for the queue to finish before closing.</small></span></label>
   <label><input type="checkbox" name="noticeEnabled"><strong>Show a site-wide notice</strong></label>
   <label for="site-notice-text">Notice text</label>
   <textarea id="site-notice-text" name="message" maxlength="500" rows="3" required></textarea>
@@ -56,12 +57,13 @@ export function openAdminPanel(base='/api'){
  </form>`;
  const close=dialog.querySelector('[data-close]'),reload=dialog.querySelector('[data-reload]');
  const form=dialog.querySelector('form'),fields=form.querySelector('fieldset'),status=form.querySelector('[role="status"]');
- const {generationPaused,maintenance,noticeEnabled,message}=form.elements;
+ const {generationPaused,maintenance,seasonClosed,noticeEnabled,message}=form.elements;
  const controller=new AbortController();
  let saved=null,busy=false;
  function show(value){
   generationPaused.checked=value.generationPaused;
   maintenance.checked=value.maintenance;
+  seasonClosed.checked=value.seasonClosed;
   noticeEnabled.checked=value.noticeEnabled;
   message.value=value.message;
  }
@@ -90,8 +92,9 @@ export function openAdminPanel(base='/api'){
  }
  form.addEventListener('submit',event=>{
   event.preventDefault();
-  if(maintenance.checked&&!saved?.maintenance&&!window.confirm('Close osu! Wrapped for maintenance? Closing the site interrupts unfinished jobs.'))return;
-  void request({generationPaused:generationPaused.checked,maintenance:maintenance.checked,noticeEnabled:noticeEnabled.checked,message:message.value});
+  if(seasonClosed.checked&&!saved?.seasonClosed&&!window.confirm('Close osu! Wrapped for the season? Closing interrupts unfinished jobs.'))return;
+  if(!seasonClosed.checked&&maintenance.checked&&!saved?.maintenance&&!window.confirm('Close osu! Wrapped for maintenance? Closing the site interrupts unfinished jobs.'))return;
+  void request({generationPaused:generationPaused.checked,maintenance:maintenance.checked,seasonClosed:seasonClosed.checked,noticeEnabled:noticeEnabled.checked,message:message.value});
  });
  reload.onclick=()=>request();
  close.onclick=()=>dialog.close();

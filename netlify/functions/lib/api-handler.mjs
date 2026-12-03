@@ -1,4 +1,4 @@
-import {siteSettings,publicSiteSettings,pausedMessage,defaultSiteSettings} from './site-settings.mjs';
+import {siteSettings,publicSiteSettings,pausedMessage,closedMessage,defaultSiteSettings} from './site-settings.mjs';
 import {enrichMapperCredits} from './mapper-credits.mjs';
 import {releaseSettings} from './release-settings.mjs';
 import {reviewQueue} from './review-queue.mjs';
@@ -69,6 +69,7 @@ async function handleRequest(event,now){
  async function verifyAdmin(){return adminAllowlist.has(await identity(),process.env.DATABASE_URL);}
  const siteUrl=process.env.DATABASE_URL;
  const site=()=>siteSettings.status(siteUrl);
+ const closedError=()=>json(423,{error:closedMessage});
  const maintenanceError=settings=>json(423,{error:settings.noticeEnabled?settings.message:defaultSiteSettings.message});
  if(path==='/api/admin/site'){
   if(!sessionValid(releaseSession))return json(401,{error:'Sign in as ronaldonater to manage the site.'});
@@ -130,7 +131,7 @@ async function handleRequest(event,now){
   const owner=admin&&isReleaseAdmin({id:verifiedId});
   const extra=admin&&!releaseSession.userId?{'Set-Cookie':cookie('ow_session',seal({...releaseSession,userId:verifiedId}),Math.max(1,Math.floor((releaseSession.exp-Date.now())/1000)))}:{};
   const settings=await site();
-  return json(200,{allowed:settings.maintenance?owner:released||admin,authenticated:sessionValid(releaseSession),admin,owner,...releaseStatus,...publicSiteSettings(settings),releaseAt:RELEASE_AT,serverNow:now()},extra);
+  return json(200,{allowed:settings.maintenance||settings.seasonClosed?owner:released||admin,authenticated:sessionValid(releaseSession),admin,owner,...releaseStatus,...publicSiteSettings(settings),releaseAt:RELEASE_AT,serverNow:now()},extra);
  }
  if(!released&&!['/api/auth/login','/api/auth/callback','/api/auth/logout'].includes(path)){
   admin=await verifyAdmin();
@@ -228,6 +229,7 @@ async function handleRequest(event,now){
   const session=unseal(jar.ow_session||'');if(!sessionValid(session))return json(401,{error:'Sign in with osu! to refresh your Wrapped.'});
   if(event.headers.origin!==callbackUrl(process.env.OSU_REDIRECT_URI).origin)return json(403,{error:'Invalid origin'});
   const settings=await siteSettings.status(siteUrl,{bypassCache:true});
+  if(settings.seasonClosed)return closedError();
   if(settings.maintenance)return maintenanceError(settings);
   if(settings.generationPaused)return json(409,{error:pausedMessage});
   const mode=event.queryStringParameters?.mode;if(!['osu','taiko','fruits','mania'].includes(mode))return json(400,{error:'Invalid game mode'});
@@ -265,11 +267,13 @@ async function handleRequest(event,now){
    freshKey=refresh.nonce;
   }
   const settings=await site();
+  if(settings.seasonClosed)return closedError();
   if(settings.maintenance)return maintenanceError(settings);
   let ticket={status:'disabled'};
   if(!player&&process.env.DATABASE_URL){
    const identity=Number.isSafeInteger(session.userId)&&(requestedMode||session.playmode)?{id:session.userId,playmode:session.playmode}:await osu('/me',session.token);
    ticket=await reviewQueue.claim(identity.id,requestedMode||identity.playmode||'osu',queueClient||null,{generationPaused:settings.generationPaused});
+   if(ticket.status==='closed')return closedError();
    if(ticket.status==='maintenance')return maintenanceError(await site());
    if(ticket.status==='paused')return json(409,{error:pausedMessage});
    // An unavailable queue falls back to the existing paced, staged loader.

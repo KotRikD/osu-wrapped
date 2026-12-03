@@ -497,3 +497,5 @@ Artist-image attribution now explicitly notes that TheAudioDB matches may show a
 ## Site admin controls
 
 For an existing profile queue, run `scripts/sql/site-settings.sql` in Neon, then deploy the app. For a fresh installation, run `scripts/sql/review-queue.sql` first. The permanent owner can open **Admin** after signing in. Pause new generations and refreshes to let existing jobs finish. Then close osu! Wrapped for maintenance if needed. Clear both controls when reopening. The optional notice appears on the Wrapped page and can also supply the text on the maintenance screen. Open tabs check for updates through the existing counter request.
+
+**Close for the season** shows a goodbye page to public visitors while keeping Admin sign-in available. Apply the latest `scripts/sql/site-settings.sql` in Neon before using this control. Existing settings carry forward, and the season stays open until the owner turns this control on.

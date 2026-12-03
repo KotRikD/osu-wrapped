@@ -171,14 +171,14 @@ if(new URLSearchParams(location.search).get('error')==='busy')error='Sign-in is 
 else if(new URLSearchParams(location.search).has('error'))error='osu! sign-in was cancelled or expired. Please connect again.';
 render();
 function syncSiteNotice(){
- if(releaseAccess.maintenance&&!releaseAccess.owner){location.reload();return;}
+ if((releaseAccess.maintenance||releaseAccess.seasonClosed)&&!releaseAccess.owner){location.reload();return;}
  const notice=document.querySelector('[data-site-notice]');
  if(notice){if(notice.textContent!==releaseAccess.notice)notice.textContent=releaseAccess.notice;notice.hidden=!releaseAccess.notice;}
 }
 document.addEventListener('wrapped-site-settings',syncSiteNotice);
 let generatedCountRequest=null;
 startGeneratedCount();
-if(connected&&!releaseAccess.maintenance)load();
+if(connected&&!releaseAccess.maintenance&&!releaseAccess.seasonClosed)load();
 
 async function refreshGeneratedCount(){
  if(document.visibilityState==='hidden'||generatedCountRequest)return;

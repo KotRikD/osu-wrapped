@@ -2,6 +2,11 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.23 updates
+
+- Add a Close for the season control and a public "See you next time!" screen while keeping Admin sign-in available.
+- Apply the updated `scripts/sql/site-settings.sql` migration in Neon to enable the new control.
+
 ## v1.2.22 updates
 
 - Return queue position and total in one database call after applying the updated `scripts/sql/review-queue-resume.sql` migration.

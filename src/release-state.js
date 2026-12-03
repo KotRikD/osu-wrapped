@@ -1,7 +1,8 @@
 export function createReleaseAccess(){
- const state={owner:false,authenticated:false,scheduledRelease:false,maintenance:false,generationPaused:false,notice:''};
+ const state={owner:false,authenticated:false,scheduledRelease:false,maintenance:false,seasonClosed:false,generationPaused:false,notice:''};
  function updateSite(status){
   state.maintenance=status.maintenance===true;
+  state.seasonClosed=status.seasonClosed===true;
   state.generationPaused=status.generationPaused===true;
   state.notice=typeof status.notice==='string'?status.notice:'';
  }

@@ -8,12 +8,13 @@ CREATE TABLE IF NOT EXISTS wrapped_site_settings (
  notice_enabled boolean NOT NULL DEFAULT false,
  message text NOT NULL DEFAULT 'osu! Wrapped will be briefly unavailable for scheduled maintenance. Please check back soon.' CHECK (char_length(message) BETWEEN 1 AND 500)
 );
+ALTER TABLE wrapped_site_settings ADD COLUMN IF NOT EXISTS season_closed boolean NOT NULL DEFAULT false;
 INSERT INTO wrapped_site_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 ALTER TABLE wrapped_site_settings ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON wrapped_site_settings FROM PUBLIC;
 CREATE OR REPLACE FUNCTION wrapped_review_claim_v2(p_budget text,p_job text,p_worker text,p_client text) RETURNS jsonb
 LANGUAGE plpgsql AS $$
-DECLARE j wrapped_review_jobs%ROWTYPE; first_job text; ahead integer; total integer; generation_paused boolean; maintenance_active boolean;
+DECLARE j wrapped_review_jobs%ROWTYPE; first_job text; ahead integer; total integer; generation_paused boolean; maintenance_active boolean; season_closed boolean;
 BEGIN
  -- Lock one coordinator row. All admission decisions occur after this lock,
  -- so concurrent server instances cannot admit multiple jobs to this slot.
@@ -21,8 +22,10 @@ BEGIN
  PERFORM 1 FROM wrapped_review_queue_locks WHERE budget_key=p_budget FOR UPDATE;
  -- Site settings are optional on older installations.
  IF to_regclass('wrapped_site_settings') IS NOT NULL THEN
-  SELECT settings.generation_paused,settings.maintenance INTO generation_paused,maintenance_active
+  SELECT settings.generation_paused,settings.maintenance,COALESCE((to_jsonb(settings)->>'season_closed')::boolean,false)
+   INTO generation_paused,maintenance_active,season_closed
    FROM wrapped_site_settings settings WHERE settings.id=1;
+  IF season_closed THEN RETURN jsonb_build_object('status','closed'); END IF;
   IF maintenance_active THEN RETURN jsonb_build_object('status','maintenance'); END IF;
  END IF;
  DELETE FROM wrapped_review_jobs WHERE budget_key=p_budget AND

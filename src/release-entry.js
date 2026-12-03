@@ -9,6 +9,18 @@ function countdown(){
  if(new URLSearchParams(location.search).get('error')==='busy')message('Sign-in is temporarily busy. Please wait a moment and connect again.');
  if(new URLSearchParams(location.search).get('error')==='admin')message('This account does not have early access. See you at release!');
 }
+function seasonClosed(){
+ root.innerHTML=`<main class="release-screen release-goodbye"><section class="release-card">
+  <span class="release-wave" aria-hidden="true">👋</span>
+  <h1>See you next time!</h1>
+  <p>osu! Wrapped 2026 has concluded. Thank you to everyone who tried it and shared their Wrapped.</p>
+  <p>This was the first web app I’ve shipped to an audience this size. I learned a lot, and if I make a 2027 edition, I hope to put those lessons to good use.</p>
+  <p>In the meantime, look forward to the official osu! Wrapped 2026!</p>
+  <a class="release-admin" href="/api/auth/login">Admin sign-in</a>
+ </section></main>`;
+ clearInterval(timer);
+ document.removeEventListener('visibilitychange',visible);
+}
 function maintenance(status){
  if(!root.querySelector('.release-maintenance')){
   root.innerHTML='<main class="release-screen release-maintenance"><section class="release-card"><h1>osu! Wrapped is under maintenance</h1><p class="release-message" role="status"></p><a class="release-admin" href="/api/auth/login">Admin sign-in</a></section></main>';
@@ -36,6 +48,7 @@ async function check(){
     const accessTimer=setInterval(async()=>{if(document.hidden)return;try{const response=await fetch('/api/release',{cache:'no-store',credentials:'same-origin'});if(!response.ok)return;const current=await response.json();if(current.allowed===false){clearInterval(accessTimer);location.reload();}else if(current.serverNow>=releaseAt)clearInterval(accessTimer);}catch{}},30000);
    }
    updateReleaseAccess(status);clearInterval(timer);document.removeEventListener('visibilitychange',visible);await import('./main.js');return;}
+  if(status.seasonClosed===true){seasonClosed();return;}
   if(status.maintenance===true){maintenance(status);return;}
   if(!root.querySelector('.release-clock'))countdown();
   tick();

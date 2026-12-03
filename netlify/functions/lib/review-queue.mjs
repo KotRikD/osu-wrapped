@@ -54,7 +54,7 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
     // Refresh only this obsolete completed result. Active/queued jobs and job keys are untouched.
     await query(cfg.databaseUrl,"UPDATE wrapped_review_jobs SET state='queued',result=NULL,expires_at=NULL,queued_at=clock_timestamp(),admitted_at=NULL,lease_until=NULL,work_until=NULL,worker_id=NULL,departed_until=NULL,resume_until=NULL WHERE budget_key=$1 AND job_key=$2 AND state='complete' AND result=$3 RETURNING job_key",[budget,job,value.result]);
    }
-   if(value?.status==='paused'||value?.status==='maintenance')return {status:value.status};
+   if(value?.status==='paused'||value?.status==='maintenance'||value?.status==='closed')return {status:value.status};
    if(value?.status==='active')return {status:'active',budget,job,worker,progress:value.progress};
    let total=value?.status==='queued'&&Number.isSafeInteger(value.total)?Math.max(Number(value.position)||1,value.total):null;
    // Older queue functions return only the position until the SQL migration is applied.
