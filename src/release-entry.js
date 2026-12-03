@@ -9,12 +9,18 @@ function countdown(){
  if(new URLSearchParams(location.search).get('error')==='busy')message('Sign-in is temporarily busy. Please wait a moment and connect again.');
  if(new URLSearchParams(location.search).get('error')==='admin')message('This account does not have early access. See you at release!');
 }
+function maintenance(status){
+ if(!root.querySelector('.release-maintenance')){
+  root.innerHTML='<main class="release-screen release-maintenance"><section class="release-card"><h1>osu! Wrapped is under maintenance</h1><p class="release-message" role="status"></p><a class="release-admin" href="/api/auth/login">Admin sign-in</a></section></main>';
+ }
+ message(status.notice||'osu! Wrapped will be briefly unavailable for scheduled maintenance. Please check back soon.');
+}
 function message(text){root.querySelector('.release-message').textContent=text;}
 function tick(){
  const seconds=Math.max(0,Math.ceil((releaseAt-Date.now()-offset)/1000));
  const values=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
  root.querySelectorAll('[data-count]').forEach((node,i)=>node.textContent=String(values[i]).padStart(2,'0'));
- if(Date.now()-lastCheck>=(!seconds?15000:30000))check();
+ if(Date.now()-lastCheck>=(root.querySelector('.release-maintenance')?60000:!seconds?15000:30000))check();
 }
 async function check(){
  if(checking)return;checking=true;lastCheck=Date.now();
@@ -30,6 +36,7 @@ async function check(){
     const accessTimer=setInterval(async()=>{if(document.hidden)return;try{const response=await fetch('/api/release',{cache:'no-store',credentials:'same-origin'});if(!response.ok)return;const current=await response.json();if(current.allowed===false){clearInterval(accessTimer);location.reload();}else if(current.serverNow>=releaseAt)clearInterval(accessTimer);}catch{}},30000);
    }
    updateReleaseAccess(status);clearInterval(timer);document.removeEventListener('visibilitychange',visible);await import('./main.js');return;}
+  if(status.maintenance===true){maintenance(status);return;}
   if(!root.querySelector('.release-clock'))countdown();
   tick();
  }catch{message('Unable to check release access. Retrying shortly.');}

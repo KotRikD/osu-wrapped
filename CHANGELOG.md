@@ -2,6 +2,16 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.22 updates
+
+- Return queue position and total in one database call after applying the updated `scripts/sql/review-queue-resume.sql` migration.
+- Start preloading the slideshow finale track two slides before it plays.
+- Serve smaller beatmap covers in lists and thumbnails, and share cached cover responses across Netlify edge locations.
+- Describe the 1.7B+ figure as total plays in the slideshow and Global Stats.
+- Restore the Admin panel with controls to pause new generations and refreshes while existing jobs finish, close osu! Wrapped for maintenance, and publish an editable site-wide notice.
+- Enable the Admin controls by applying `scripts/sql/site-settings.sql` in Neon.
+- Fix saving Admin settings in the local dev server and deployed API, and label the maintenance screen link "Admin sign-in".
+
 ## v1.2.21 updates
 
 - Update the slideshow label to "TOTAL PLAYS RECORDED IN 2026".

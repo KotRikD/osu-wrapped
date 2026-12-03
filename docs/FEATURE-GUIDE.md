@@ -493,3 +493,7 @@ Select the score-count text on a Favorite Mappers or Favorite Artists entry to o
 Favorite mapper and artist rankings break equal score counts by the highest associated finite PP play across the full selected sample. Entries with no PP rank below tied entries with PP. Exact count-and-PP ties use names for deterministic ordering. All display surfaces reuse this ordering; existing live cached reviews update when refreshed or regenerated.
 
 Artist-image attribution now explicitly notes that TheAudioDB matches may show a different artist. The notice appears on stats, the artist slide, both recap formats, the FAQ, and credits. Recap attribution text is measured and reduced to fit the available single-line width. Personal Top PP Plays uses remaining panel height for its scroll list, including when the neighboring favorites panel is taller.
+
+## Site admin controls
+
+For an existing profile queue, run `scripts/sql/site-settings.sql` in Neon, then deploy the app. For a fresh installation, run `scripts/sql/review-queue.sql` first. The permanent owner can open **Admin** after signing in. Pause new generations and refreshes to let existing jobs finish. Then close osu! Wrapped for maintenance if needed. Clear both controls when reopening. The optional notice appears on the Wrapped page and can also supply the text on the maintenance screen. Open tabs check for updates through the existing counter request.

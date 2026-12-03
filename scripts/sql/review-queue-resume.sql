@@ -3,12 +3,18 @@ BEGIN;
 SET LOCAL lock_timeout = '2s';
 CREATE OR REPLACE FUNCTION wrapped_review_claim_v2(p_budget text,p_job text,p_worker text,p_client text) RETURNS jsonb
 LANGUAGE plpgsql AS $$
-DECLARE j wrapped_review_jobs%ROWTYPE; first_job text; ahead integer;
+DECLARE j wrapped_review_jobs%ROWTYPE; first_job text; ahead integer; total integer; generation_paused boolean; maintenance_active boolean;
 BEGIN
  -- Lock one coordinator row. All admission decisions occur after this lock,
  -- so concurrent server instances cannot admit multiple jobs to this slot.
  INSERT INTO wrapped_review_queue_locks(budget_key) VALUES(p_budget) ON CONFLICT DO NOTHING;
  PERFORM 1 FROM wrapped_review_queue_locks WHERE budget_key=p_budget FOR UPDATE;
+ -- Site settings are optional on older installations.
+ IF to_regclass('wrapped_site_settings') IS NOT NULL THEN
+  SELECT settings.generation_paused,settings.maintenance INTO generation_paused,maintenance_active
+   FROM wrapped_site_settings settings WHERE settings.id=1;
+  IF maintenance_active THEN RETURN jsonb_build_object('status','maintenance'); END IF;
+ END IF;
  DELETE FROM wrapped_review_jobs WHERE budget_key=p_budget AND
   ((state='complete' AND expires_at<=clock_timestamp()) OR
    (state<>'complete' AND departed_until<=clock_timestamp() AND (work_until IS NULL OR work_until<=clock_timestamp())) OR
@@ -23,6 +29,9 @@ BEGIN
   AND (work_until IS NULL OR work_until<=clock_timestamp());
  UPDATE wrapped_review_jobs SET state='queued',worker_id=NULL,work_until=NULL,admitted_at=NULL,lease_until=NULL
   WHERE budget_key=p_budget AND state='active' AND lease_until<=clock_timestamp() AND (work_until IS NULL OR work_until<=clock_timestamp());
+ IF generation_paused AND NOT EXISTS(
+  SELECT 1 FROM wrapped_review_jobs WHERE budget_key=p_budget AND job_key=p_job
+ ) THEN RETURN jsonb_build_object('status','paused'); END IF;
  INSERT INTO wrapped_review_jobs(budget_key,job_key) VALUES(p_budget,p_job)
   ON CONFLICT(budget_key,job_key) DO UPDATE SET last_seen_at=clock_timestamp(),resume_until=NULL,departed_until=NULL;
  UPDATE wrapped_review_jobs SET client_id=p_client WHERE budget_key=p_budget AND job_key=p_job AND (work_until IS NULL OR work_until<=clock_timestamp());
@@ -38,7 +47,7 @@ BEGIN
   AND EXISTS (SELECT 1 FROM wrapped_review_jobs waiting WHERE waiting.budget_key=p_budget
               AND waiting.state='queued' AND waiting.departed_until IS NULL);
  SELECT * INTO j FROM wrapped_review_jobs WHERE budget_key=p_budget AND job_key=p_job;
- IF j.state='complete' THEN RETURN jsonb_build_object('status','complete','result',j.result); END IF;
+ IF j.state='complete' THEN RETURN jsonb_build_object('status','complete','result',j.result,'generationPaused',COALESCE(generation_paused,false)); END IF;
  IF j.state='active' AND j.work_until>clock_timestamp() THEN RETURN jsonb_build_object('status','processing','position',0); END IF;
  IF j.state='queued' AND NOT EXISTS(SELECT 1 FROM wrapped_review_jobs WHERE budget_key=p_budget AND state='active') THEN
   SELECT job_key INTO first_job FROM wrapped_review_jobs WHERE budget_key=p_budget AND state='queued' AND departed_until IS NULL ORDER BY queued_at,job_key LIMIT 1;
@@ -53,11 +62,12 @@ BEGIN
   RETURN jsonb_build_object('status','active','progress',j.progress_marks);
  END IF;
  SELECT * INTO j FROM wrapped_review_jobs WHERE budget_key=p_budget AND job_key=p_job;
- SELECT count(*)::int INTO ahead FROM wrapped_review_jobs WHERE budget_key=p_budget AND job_key<>p_job AND
-  (state='active' OR (state='queued' AND departed_until IS NULL AND
-   (queued_at,job_key)<=
-   (j.queued_at,j.job_key)));
- RETURN jsonb_build_object('status','queued','position',ahead+1);
+ SELECT count(*) FILTER (
+   WHERE job_key<>p_job AND (state='active' OR (queued_at,job_key)<=(j.queued_at,j.job_key))
+  )::int, count(*)::int INTO ahead,total
+ FROM wrapped_review_jobs
+ WHERE budget_key=p_budget AND (state='active' OR (state='queued' AND departed_until IS NULL));
+ RETURN jsonb_build_object('status','queued','position',ahead+1,'total',total);
 END;
 $$;
 CREATE OR REPLACE FUNCTION wrapped_review_depart(p_budget text,p_jobs text[],p_client text) RETURNS void

@@ -16,7 +16,7 @@ export async function createLandscapeRecap(data,assets){
  const top=onlyMapping?[]:(data.top||[]).slice(0,5),rows=onlyMapping?[]:beatmapAverageRows(data);
  const mappers=onlyMapping?[]:(data.mappers||[]).slice(0,5),artists=onlyMapping?[]:(data.artists||[]).slice(0,5);
  const [avatar,covers,medal,upload,mapperAvatars,artistAvatars,modArt]=await Promise.all([
-  assets.avatarImage(data.user.id),Promise.all(top.map(score=>assets.coverImage(score.cover))),
+  assets.avatarImage(data.user.id),Promise.all(top.map(score=>assets.coverImage(score.cover,true))),
   onlyMapping?null:assets.recapMedalImage(data.rarestMedal),assets.coverImage(mapping?.mostPopular?.cover),
   Promise.all(mappers.map(mapper=>assets.avatarImage(mapper.userId))),
   Promise.all(artists.map(async artist=>(await assets.artistImage(artist.name))||await assets.coverImage(artist.cover))),

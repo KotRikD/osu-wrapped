@@ -1,5 +1,5 @@
-import {releaseAccess} from './release-state.js';
-export function openAdminPanel(base='/api'){
+import {releaseAccess,updateSiteAccess} from './release-state.js';
+function openEarlyAccessPanel(base='/api'){
  if(!releaseAccess.owner||document.querySelector('.admin-dialog'))return;
  const previous=document.activeElement,dialog=document.createElement('dialog');dialog.className='replay-dialog admin-dialog';dialog.setAttribute('aria-labelledby','admin-title');
  const header=document.createElement('div');header.className='replay-header';const title=document.createElement('h2');title.id='admin-title';title.textContent='Early access admins';const close=document.createElement('button');close.type='button';close.textContent='Close ×';close.onclick=()=>dialog.close();header.append(title,close);
@@ -32,4 +32,70 @@ export function openAdminPanel(base='/api'){
  form.onsubmit=event=>{event.preventDefault();if(input.value.trim())mutate('?action=add&user='+encodeURIComponent(input.value.trim()));};
  dialog.append(header,intro,releaseBox,form,status,list);document.body.append(dialog);dialog.showModal();input.focus();refresh();const timer=setInterval(refresh,10000);
  dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});dialog.addEventListener('close',()=>{closed=true;clearInterval(timer);controller?.abort();dialog.remove();if(previous?.isConnected)previous.focus();},{once:true});
+}
+
+export function openAdminPanel(base='/api'){
+ if(!releaseAccess.owner||document.querySelector('.admin-dialog'))return;
+ if(!releaseAccess.scheduledRelease){openEarlyAccessPanel(base);return;}
+ const previous=document.activeElement;
+ const dialog=document.createElement('dialog');
+ dialog.className='replay-dialog admin-dialog';
+ dialog.setAttribute('aria-labelledby','site-admin-title');
+ dialog.innerHTML=`<div class="replay-header"><h2 id="site-admin-title">Site admin</h2><button type="button" data-close>Close ×</button></div>
+ <form class="site-admin-form">
+ <fieldset disabled>
+  <label><input type="checkbox" name="generationPaused"><span><strong>Pause new generations</strong><small>People already queued can finish. New requests and refreshes are paused.</small></span></label>
+  <label><input type="checkbox" name="maintenance"><span><strong>Close for maintenance</strong><small>Visitors see a maintenance screen. Wait for the queue to finish before closing.</small></span></label>
+  <label><input type="checkbox" name="noticeEnabled"><strong>Show a site-wide notice</strong></label>
+  <label for="site-notice-text">Notice text</label>
+  <textarea id="site-notice-text" name="message" maxlength="500" rows="3" required></textarea>
+  <button class="button secondary" type="submit">Save settings</button>
+ </fieldset>
+ <p class="admin-status" role="status"></p>
+ <button class="button secondary" type="button" data-reload hidden>Reload settings</button>
+ </form>`;
+ const close=dialog.querySelector('[data-close]'),reload=dialog.querySelector('[data-reload]');
+ const form=dialog.querySelector('form'),fields=form.querySelector('fieldset'),status=form.querySelector('[role="status"]');
+ const {generationPaused,maintenance,noticeEnabled,message}=form.elements;
+ const controller=new AbortController();
+ let saved=null,busy=false;
+ function show(value){
+  generationPaused.checked=value.generationPaused;
+  maintenance.checked=value.maintenance;
+  noticeEnabled.checked=value.noticeEnabled;
+  message.value=value.message;
+ }
+ async function request(changes){
+  if(busy)return;
+  busy=true;fields.disabled=true;reload.hidden=true;
+  status.textContent=changes?'Saving…':'Loading settings…';
+  try{
+   const response=await fetch(base+'/admin/site',{
+    method:changes?'POST':'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,
+    ...(changes?{headers:{'Content-Type':'application/json'},body:JSON.stringify(changes)}:{})
+   });
+   const value=await response.json();
+   if(!response.ok)throw Error(value.error||'Could not load site settings.');
+   saved=value;show(value);
+   if(changes){
+    updateSiteAccess({...value,notice:value.noticeEnabled?value.message:''});
+    document.dispatchEvent(new Event('wrapped-site-settings'));
+   }
+   status.textContent=changes?'Settings saved. Open tabs may take up to a minute or two to update.':'';
+  }catch(error){
+   if(controller.signal.aborted)return;
+   status.textContent=error.message||'Could not load site settings.';
+   reload.hidden=Boolean(saved);
+  }finally{busy=false;fields.disabled=!saved;}
+ }
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  if(maintenance.checked&&!saved?.maintenance&&!window.confirm('Close osu! Wrapped for maintenance? Closing the site interrupts unfinished jobs.'))return;
+  void request({generationPaused:generationPaused.checked,maintenance:maintenance.checked,noticeEnabled:noticeEnabled.checked,message:message.value});
+ });
+ reload.onclick=()=>request();
+ close.onclick=()=>dialog.close();
+ dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
+ dialog.addEventListener('close',()=>{controller.abort();dialog.remove();if(previous?.isConnected)previous.focus();},{once:true});
+ document.body.append(dialog);dialog.showModal();close.focus();void request();
 }

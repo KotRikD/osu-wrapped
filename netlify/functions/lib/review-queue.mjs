@@ -36,7 +36,7 @@ function batchProgress(previous,data,longRetry){
 }
 export function createReviewQueue({query=(...args)=>reviewStorage.query(...args),config=()=>({databaseUrl:process.env.DATABASE_URL,secret:process.env.SESSION_SECRET,clientId:process.env.OSU_CLIENT_ID})}={},now=Date.now){
  let retryAt=0;
- return {async claim(userId,mode,client=null){
+ return {async claim(userId,mode,client=null,{generationPaused=false}={}){
   const cfg=config();if(!cfg.databaseUrl)return {status:'disabled'};if(now()<retryAt)return {status:'unavailable',retryAfter:30};
   try{
    if(!Number.isSafeInteger(userId)||userId<=0||!['osu','taiko','fruits','mania'].includes(mode))throw Error('Invalid queue identity');
@@ -50,11 +50,15 @@ export function createReviewQueue({query=(...args)=>reviewStorage.query(...args)
     const data=decryptReview(value.result,cfg.secret);if(!data)throw Error('Invalid saved review');
     delete data.upgradeScores;
     if(Array.isArray(data.favoriteScoreMaps?.mappers)&&Array.isArray(data.favoriteScoreMaps?.artists)&&(!data.skillsets?.rows?.length||data.skillsets.rows.every(row=>Array.isArray(row.maps))))return {status:'complete',data};
+    if(generationPaused||value.generationPaused)return {status:'paused'};
     // Refresh only this obsolete completed result. Active/queued jobs and job keys are untouched.
     await query(cfg.databaseUrl,"UPDATE wrapped_review_jobs SET state='queued',result=NULL,expires_at=NULL,queued_at=clock_timestamp(),admitted_at=NULL,lease_until=NULL,work_until=NULL,worker_id=NULL,departed_until=NULL,resume_until=NULL WHERE budget_key=$1 AND job_key=$2 AND state='complete' AND result=$3 RETURNING job_key",[budget,job,value.result]);
    }
+   if(value?.status==='paused'||value?.status==='maintenance')return {status:value.status};
    if(value?.status==='active')return {status:'active',budget,job,worker,progress:value.progress};
-   let total=null;if(value?.status==='queued'){try{const counts=await query(cfg.databaseUrl,"SELECT count(*)::integer AS total FROM wrapped_review_jobs WHERE budget_key=$1 AND (state='active' OR (state='queued' AND departed_until IS NULL AND last_seen_at>clock_timestamp()-interval '2 minutes'))",[budget]);if(Number.isFinite(Number(counts[0]?.total)))total=Math.max(Number(value.position)||1,Number(counts[0].total));}catch{}}
+   let total=value?.status==='queued'&&Number.isSafeInteger(value.total)?Math.max(Number(value.position)||1,value.total):null;
+   // Older queue functions return only the position until the SQL migration is applied.
+   if(value?.status==='queued'&&total===null){try{const counts=await query(cfg.databaseUrl,"SELECT count(*)::integer AS total FROM wrapped_review_jobs WHERE budget_key=$1 AND (state='active' OR (state='queued' AND departed_until IS NULL AND last_seen_at>clock_timestamp()-interval '2 minutes'))",[budget]);if(Number.isFinite(Number(counts[0]?.total)))total=Math.max(Number(value.position)||1,Number(counts[0].total));}catch{}}
    if(value?.status==='queued'||value?.status==='processing')return {status:value.status,position:Number(value.position)||0,total,retryAfter: value.status==='processing'?3:queuePollSeconds(Number(value.position)||1)};
    throw Error('Invalid queue response');
   }catch(error){databaseWarning('profile queue / completed-results cache',error);retryAt=now()+30000;return {status:'unavailable',retryAfter:30};}

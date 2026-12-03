@@ -3,7 +3,7 @@ const modes=['osu','taiko','fruits','mania'];
 export function validReview(value){return value&&Number.isSafeInteger(value.user?.id)&&value.user.id>0&&typeof value.user.username==='string'&&modes.includes(value.mode)&&Number.isInteger(value.sampleCount)&&value.sampleCount>=0&&value.sampleCount<=200&&['top','months','mappers','artists'].every(key=>Array.isArray(value[key]));}
 const pause=(ms,signal)=>new Promise((resolve,reject)=>{if(signal?.aborted){reject(signal.reason);return;}const stop=()=>{clearTimeout(timer);reject(signal.reason);};const timer=setTimeout(()=>{signal?.removeEventListener('abort',stop);resolve();},ms);signal?.addEventListener('abort',stop,{once:true});});
 export async function loadReview({url,queueClient=null,essentialChoice=()=>false,onDetailChoice=()=>{},signal=null,fetchImpl=fetch,prepare=async()=>{},onProgress=()=>{},onQueue=()=>{},now=Date.now,sleep=pause}={}){
- async function retry(operation,phase){let attempts=0;for(;;){try{signal?.throwIfAborted();return await operation();}catch(error){signal?.throwIfAborted();if([400,401,403,409].includes(error.status))throw error;
+ async function retry(operation,phase){let attempts=0;for(;;){try{signal?.throwIfAborted();return await operation();}catch(error){signal?.throwIfAborted();if([400,401,403,409,423].includes(error.status))throw error;
   const delay=Math.max(Math.min(60000,5000*2**Math.min(attempts++,4)),Number.isFinite(error.retryAt)?error.retryAt-now():0);
   onProgress('waiting',{phase,message:error.message||'Waiting for services or API allowance.',until:now()+delay});await sleep(delay,signal);signal?.throwIfAborted();onProgress(phase);
  }}}

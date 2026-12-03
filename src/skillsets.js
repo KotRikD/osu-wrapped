@@ -1,4 +1,4 @@
-import {savedBeatmapCover} from './beatmap-cover.js';
+import {beatmapThumbnail} from './beatmap-cover.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const skillsetLabel=name=>({alt:'Alt',speedjack:'Speedjacks',wristjack:'Wristjacks'}[name]||name.replace(/[_-]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()));
 export function skillsetSummary(scores,mode='osu'){
@@ -28,7 +28,7 @@ export function skillsetMapCover(map){
  let cover=map.cover;
  try{const url=new URL(cover);if(url.origin!=='https://assets.ppy.sh'||url.username||url.password||!/^\/beatmaps\/[1-9]\d*\/covers\/[^/]+\.(?:jpg|jpeg|png|webp)$/i.test(url.pathname))cover=null;}catch{cover=null;}
  if(!cover&&Number.isSafeInteger(map.setId)&&map.setId>0)cover='https://assets.ppy.sh/beatmaps/'+map.setId+'/covers/cover@2x.jpg';
- return cover?savedBeatmapCover(cover):null;
+ return cover?beatmapThumbnail(cover):null;
 }
 export function skillsetMapsMarkup(row,mode='osu'){
  const maps=Array.isArray(row?.maps)?row.maps.filter(map=>Number.isSafeInteger(map.id)&&map.id>0):[];

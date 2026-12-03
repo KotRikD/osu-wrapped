@@ -1,4 +1,4 @@
-import {savedBeatmapCover} from './beatmap-cover.js';
+import {beatmapThumbnail,savedBeatmapCover} from './beatmap-cover.js';
 import {demoAsset,demoArtistAsset} from './demo-images.js';
 import {comboInfo,comboLabel} from './score-combo.js';
 import {createLandscapeRecap} from './recap-landscape.js';
@@ -24,10 +24,10 @@ function avatarImage(userId,demo=false){
  });
 }
 export async function createRecap(data,{layout='portrait'}={}){
- if(layout==='landscape')return createLandscapeRecap(data,{avatarImage:id=>avatarImage(id,data.demo),coverImage:url=>coverImage(url,data.demo),artistImage:data.demo?name=>coverImage(demoArtistAsset(data.artists.find(artist=>artist.name===name)),true):artistImage,recapMedalImage:medal=>recapMedalImage(medal,data.demo),recapModImage});
+ if(layout==='landscape')return createLandscapeRecap(data,{avatarImage:id=>avatarImage(id,data.demo),coverImage:(url,thumbnail)=>coverImage(url,data.demo,thumbnail),artistImage:data.demo?name=>coverImage(demoArtistAsset(data.artists.find(artist=>artist.name===name)),true):artistImage,recapMedalImage:medal=>recapMedalImage(medal,data.demo),recapModImage});
  if(mappingOnly(data))return createMappingRecap(data);
  const topPlays=data.top.slice(0,5);
- const [avatar,covers,mapperAvatars,artistAvatars,medalArt,modArt]=await Promise.all([avatarImage(data.user.id,data.demo),Promise.all(topPlays.map(score=>coverImage(score.cover,data.demo))),Promise.all(data.mappers.slice(0,5).map(mapper=>avatarImage(mapper.userId,data.demo))),Promise.all(data.artists.slice(0,5).map(async artist=>(data.demo?null:await artistImage(artist.name))||await coverImage(data.demo?demoArtistAsset(artist):artist.cover,data.demo))),recapMedalImage(data.rarestMedal,data.demo),Promise.all((data.favoriteMod?.mods||[]).slice(0,3).map(mod=>recapModImage(mod)))]);
+ const [avatar,covers,mapperAvatars,artistAvatars,medalArt,modArt]=await Promise.all([avatarImage(data.user.id,data.demo),Promise.all(topPlays.map(score=>coverImage(score.cover,data.demo,true))),Promise.all(data.mappers.slice(0,5).map(mapper=>avatarImage(mapper.userId,data.demo))),Promise.all(data.artists.slice(0,5).map(async artist=>(data.demo?null:await artistImage(artist.name))||await coverImage(data.demo?demoArtistAsset(artist):artist.cover,data.demo))),recapMedalImage(data.rarestMedal,data.demo),Promise.all((data.favoriteMod?.mods||[]).slice(0,3).map(mod=>recapModImage(mod)))]);
  const hasMapping=data.mapping?.status==='ready'&&Number.isSafeInteger(data.mapping.created)&&data.mapping.created>0;
  const mappingCover=hasMapping?await coverImage(data.mapping?.mostPopular?.cover,data.demo):null;
  const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=2434+(hasMapping?290:0)+(data.beatmapAverages?.total?270:0)+(data.skillsets?.rows?.length?210:0);
@@ -221,12 +221,12 @@ export async function createRecap(data,{layout='portrait'}={}){
  return new Promise((resolve,reject)=>{try{canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG export failed')),'image/png');}catch(error){reject(error);}});
 }
 
-function coverImage(value,demo=false){
+function coverImage(value,demo=false,thumbnail=false){
  if(!value)return Promise.resolve(null);
  return new Promise(resolve=>{
   const img=new Image();const timer=setTimeout(()=>{img.src='';resolve(null);},12000);
   img.onload=()=>{clearTimeout(timer);resolve(img);};img.onerror=()=>{clearTimeout(timer);resolve(null);};
-  const saved=savedBeatmapCover(value),source=saved!==value?saved:'/api/cover?url='+encodeURIComponent(value);img.src=demo?demoAsset(value):source;
+  const saved=savedBeatmapCover(value),source=saved!==value?saved:'/api/cover?url='+encodeURIComponent(thumbnail?beatmapThumbnail(value):value);img.src=demo?demoAsset(value):source;
  });
 }
 

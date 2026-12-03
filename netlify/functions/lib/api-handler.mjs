@@ -1,3 +1,4 @@
+import {siteSettings,publicSiteSettings,pausedMessage,defaultSiteSettings} from './site-settings.mjs';
 import {enrichMapperCredits} from './mapper-credits.mjs';
 import {releaseSettings} from './release-settings.mjs';
 import {reviewQueue} from './review-queue.mjs';
@@ -52,7 +53,7 @@ async function handleRequest(event,now){
  const path=event.path.replace(/^\/.netlify\/functions\/api(?=\/|$)/,'/api');
  try{
  const jar=cookies(event);
- const allowedMethods=['/api/admin/users','/api/admin/release'].includes(path)?['GET','POST']:['/api/auth/logout','/api/wrapped/depart','/api/wrapped/refresh'].includes(path)?['POST']:['GET'];
+ const allowedMethods=['/api/admin/users','/api/admin/release','/api/admin/site'].includes(path)?['GET','POST']:['/api/auth/logout','/api/wrapped/depart','/api/wrapped/refresh'].includes(path)?['POST']:['GET'];
  if(!allowedMethods.includes(event.httpMethod))return json(405,{error:'Method not allowed'},{Allow:allowedMethods.join(', ')});
  if(path!=='/api/auth/callback' && event.headers['sec-fetch-site']==='cross-site' && event.headers['sec-fetch-mode']!=='navigate')return json(403,{error:'Cross-site request denied'});
  const releaseStatus=await releaseSettings.status(process.env.DATABASE_URL,now());
@@ -66,10 +67,28 @@ async function handleRequest(event,now){
   verifiedId=Number.isSafeInteger(user?.id)&&user.id>0?user.id:null;return verifiedId;
  }
  async function verifyAdmin(){return adminAllowlist.has(await identity(),process.env.DATABASE_URL);}
+ const siteUrl=process.env.DATABASE_URL;
+ const site=()=>siteSettings.status(siteUrl);
+ const maintenanceError=settings=>json(423,{error:settings.noticeEnabled?settings.message:defaultSiteSettings.message});
+ if(path==='/api/admin/site'){
+  if(!sessionValid(releaseSession))return json(401,{error:'Sign in as ronaldonater to manage the site.'});
+  if(!isReleaseAdmin({id:await identity()}))return json(403,{error:'Only ronaldonater can manage the site.'});
+  if(!siteUrl)return json(503,{error:'Site settings storage is unavailable. Run scripts/sql/site-settings.sql in Neon.'});
+  if(event.httpMethod==='POST'&&event.headers.origin!==callbackUrl(process.env.OSU_REDIRECT_URI).origin)return json(403,{error:'Invalid origin'});
+  let changes;
+  if(event.httpMethod==='POST'){
+   try{if(event.isBase64Encoded||!event.body||event.body.length>4096)throw Error();changes=JSON.parse(event.body);}
+   catch{return json(400,{error:'Invalid site settings.'});}
+  }
+  try{
+   return json(200,event.httpMethod==='POST'?await siteSettings.save(siteUrl,changes):await siteSettings.status(siteUrl,{fresh:true}));
+  }catch(error){return json(error.status||503,{error:error.status?error.message:'Site settings are unavailable. Run scripts/sql/site-settings.sql in Neon and check the connection.'});}
+ }
  if(path==='/api/wrapped/count'){
-  const count=await reviewQueue.generatedCount();
-  if(!Number.isSafeInteger(count)||count<0)return json(200,{count:null});
-  return json(200,{count},{
+  const [count,settings]=await Promise.all([reviewQueue.generatedCount(),site()]);
+  const body={count:Number.isSafeInteger(count)&&count>=0?count:null,...publicSiteSettings(settings)};
+  if(body.count===null)return json(200,body);
+  return json(200,body,{
    'Cache-Control':'public, max-age=30, stale-while-revalidate=30',
    'Netlify-CDN-Cache-Control':'public, durable, max-age=30, stale-while-revalidate=60'
   });
@@ -110,7 +129,8 @@ async function handleRequest(event,now){
   try{admin=await verifyAdmin();}catch(error){if(!released)throw error;}
   const owner=admin&&isReleaseAdmin({id:verifiedId});
   const extra=admin&&!releaseSession.userId?{'Set-Cookie':cookie('ow_session',seal({...releaseSession,userId:verifiedId}),Math.max(1,Math.floor((releaseSession.exp-Date.now())/1000)))}:{};
-  return json(200,{allowed:released||admin,authenticated:sessionValid(releaseSession),admin,owner,...releaseStatus,releaseAt:RELEASE_AT,serverNow:now()},extra);
+  const settings=await site();
+  return json(200,{allowed:settings.maintenance?owner:released||admin,authenticated:sessionValid(releaseSession),admin,owner,...releaseStatus,...publicSiteSettings(settings),releaseAt:RELEASE_AT,serverNow:now()},extra);
  }
  if(!released&&!['/api/auth/login','/api/auth/callback','/api/auth/logout'].includes(path)){
   admin=await verifyAdmin();
@@ -156,7 +176,7 @@ async function handleRequest(event,now){
   if(!['image/jpeg','image/png','image/webp'].includes(type))return json(502,{error:'Unsupported cover image'});
   const bytes=await imageBytes(response);
   if(bytes.length>2*1024*1024)return json(502,{error:'Cover too large'});
-  return {statusCode:200,headers:{'Content-Type':type,'Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'},body:bytes.toString('base64'),isBase64Encoded:true};
+  return {statusCode:200,headers:{'Content-Type':type,'Cache-Control':'public, max-age=86400','Netlify-CDN-Cache-Control':'public, durable, max-age=86400','X-Content-Type-Options':'nosniff'},body:bytes.toString('base64'),isBase64Encoded:true};
  }
  if(path==='/api/avatar'){
   if(event.httpMethod!=='GET')return json(405,{error:'Method not allowed'});
@@ -207,6 +227,9 @@ async function handleRequest(event,now){
  if(path==='/api/wrapped/refresh'){
   const session=unseal(jar.ow_session||'');if(!sessionValid(session))return json(401,{error:'Sign in with osu! to refresh your Wrapped.'});
   if(event.headers.origin!==callbackUrl(process.env.OSU_REDIRECT_URI).origin)return json(403,{error:'Invalid origin'});
+  const settings=await siteSettings.status(siteUrl,{bypassCache:true});
+  if(settings.maintenance)return maintenanceError(settings);
+  if(settings.generationPaused)return json(409,{error:pausedMessage});
   const mode=event.queryStringParameters?.mode;if(!['osu','taiko','fruits','mania'].includes(mode))return json(400,{error:'Invalid game mode'});
   const userId=await identity();if(!userId)return json(401,{error:'Sign in again to refresh your Wrapped.'});
   await reviewQueue.refresh(userId,mode,event.queryStringParameters?.upgrade==='1');
@@ -241,10 +264,14 @@ async function handleRequest(event,now){
    if(refresh?.kind!=='review-refresh'||refresh.userId!==await identity()||refresh.mode!==requestedMode||typeof refresh.nonce!=='string')return json(403,{error:'Invalid refresh request.'});
    freshKey=refresh.nonce;
   }
+  const settings=await site();
+  if(settings.maintenance)return maintenanceError(settings);
   let ticket={status:'disabled'};
   if(!player&&process.env.DATABASE_URL){
    const identity=Number.isSafeInteger(session.userId)&&(requestedMode||session.playmode)?{id:session.userId,playmode:session.playmode}:await osu('/me',session.token);
-   ticket=await reviewQueue.claim(identity.id,requestedMode||identity.playmode||'osu',queueClient||null);
+   ticket=await reviewQueue.claim(identity.id,requestedMode||identity.playmode||'osu',queueClient||null,{generationPaused:settings.generationPaused});
+   if(ticket.status==='maintenance')return maintenanceError(await site());
+   if(ticket.status==='paused')return json(409,{error:pausedMessage});
    // An unavailable queue falls back to the existing paced, staged loader.
    if(ticket.status==='queued'||ticket.status==='processing')return json(202,{queue:{status:ticket.status,position:ticket.position,total:ticket.total,retryAfter:ticket.retryAfter}},{'Retry-After':String(ticket.retryAfter)});
    if(ticket.status==='complete'){
@@ -253,6 +280,7 @@ async function handleRequest(event,now){
     return json(200,review);
    }
   }
+  if(settings.generationPaused&&ticket.status!=='active')return json(409,{error:pausedMessage});
   let upgradeScores;
   const generate=async({checkedTags,checkedAttributes,dates,tagFailures,attributeFailures,upgrade})=>{
   if(upgrade){

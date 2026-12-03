@@ -7,7 +7,9 @@ const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://localhost:'+port);
   if(url.pathname.startsWith('/api/') || url.pathname.startsWith('/.netlify/functions/api/')){
-   const request=new Request(url,{method:req.method,headers:req.headers});
+   const options={method:req.method,headers:req.headers};
+   if(req.method!=='GET'&&req.method!=='HEAD'){options.body=req;options.duplex='half';}
+   const request=new Request(url,options);
    const {default:api}=await vite.ssrLoadModule('/netlify/functions/api.mjs');
    const response=await api(request);
    for(const [name,value] of response.headers)if(name!=='set-cookie')res.setHeader(name,value);
