@@ -25,3 +25,17 @@ test('navbar renders and wires the owner-only admin control',async()=>{
  assert.ok(source.includes('data-admin aria-haspopup="dialog">Admin</button>'));
  assert.ok(source.includes("querySelector('[data-admin]')?.addEventListener"));
 });
+
+test('an older cached counter cannot clear a site notice or undo a newer closure',()=>{
+ const access=createReleaseAccess();
+ access.update({owner:true,siteSettingsAt:20,notice:'Maintenance soon'});
+ access.updateSite({siteSettingsAt:10,notice:''});
+ assert.equal(access.state.notice,'Maintenance soon');
+ access.updateSite({siteSettingsAt:30,seasonClosed:true,notice:'Goodbye'});
+ access.updateSite({siteSettingsAt:20,seasonClosed:false,notice:''});
+ assert.equal(access.state.seasonClosed,true);
+ assert.equal(access.state.notice,'Goodbye');
+ access.updateSite({siteSettingsAt:40,seasonClosed:false,notice:''});
+ assert.equal(access.state.seasonClosed,false);
+ assert.equal(access.state.notice,'');
+});

@@ -2,6 +2,10 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v1.2.25 updates
+
+- Keep older cached Wrap counter responses from clearing a newer site notice or overwriting the latest closure settings.
+
 ## v1.2.24 updates
 
 - Link to the GitHub repository from the farewell screen so visitors can run osu! Wrapped locally.
