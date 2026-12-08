@@ -81,7 +81,7 @@ See [.env.example](.env.example) for all supported settings. Key production vari
 
 ## Production Deployment (Docker Compose)
 
-Production uses multi-stage Node 22 + pnpm Dockerfiles ([docker/api.Dockerfile](docker/api.Dockerfile) and [docker/web.Dockerfile](docker/web.Dockerfile)) orchestrated by [docker-compose.prod.yml](docker-compose.prod.yml) for `https://wrapped.kotworks.cyou`:
+Production uses multi-stage Node 22 + pnpm Dockerfiles ([docker/api.Dockerfile](docker/api.Dockerfile) and [docker/web.Dockerfile](docker/web.Dockerfile)) orchestrated by [docker-compose.prod.yml](docker-compose.prod.yml) (all-in-one standalone) or [docker-compose.dokploy.yml](docker-compose.dokploy.yml) (Dokploy with managed PostgreSQL 17 and Redis services over `dokploy-network`) for `https://wrapped.kotworks.cyou`:
 
 1. Register `https://wrapped.kotworks.cyou/api/auth/callback` in your osu! OAuth application settings.
 2. Copy [.env.example](.env.example) to `.env` on the server and set:
