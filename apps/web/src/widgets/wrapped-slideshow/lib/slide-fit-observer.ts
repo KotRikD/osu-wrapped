@@ -64,8 +64,14 @@ export function fitSlideStage(opts: {
     }
 
     const naturalHeight = content.offsetHeight;
-    const scale = slideFitScale(naturalWidth, naturalHeight, stage.clientWidth, stage.clientHeight);
-    frame.style.width = `${naturalWidth * scale}px`;
+    const effectiveWidth = Math.max(naturalWidth, content.scrollWidth);
+    const scale = slideFitScale(
+        effectiveWidth,
+        naturalHeight,
+        stage.clientWidth,
+        stage.clientHeight
+    );
+    frame.style.width = `${effectiveWidth * scale}px`;
     frame.style.height = `${naturalHeight * scale}px`;
     content.style.transform = `scale(${scale})`;
 }
