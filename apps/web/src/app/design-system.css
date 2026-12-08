@@ -207,6 +207,82 @@ p {
 }
 
 /* ==========================================================================
+   Sponsor Bar
+   ========================================================================== */
+.sponsor-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 3.5rem;
+    background:
+        linear-gradient(
+            90deg,
+            rgba(51, 175, 179, 0.05) 0%,
+            rgba(51, 175, 179, 0.13) 50%,
+            rgba(51, 175, 179, 0.05) 100%
+        ),
+        var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.sponsor-banner-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.75rem;
+    color: var(--ink-secondary);
+    text-decoration: none;
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    transition: color 150ms ease;
+}
+
+.sponsor-banner-label {
+    color: var(--ink-muted);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+}
+
+.sponsor-banner-logo {
+    display: block;
+    height: 1.25rem;
+    width: auto;
+    flex: none;
+    transition:
+        opacity 150ms ease,
+        transform 150ms ease;
+}
+
+.sponsor-banner-domain {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid rgba(51, 175, 179, 0.32);
+    background: rgba(51, 175, 179, 0.1);
+    color: #7ee3e6;
+    font-weight: 600;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease;
+}
+
+.sponsor-banner-link:hover .sponsor-banner-logo {
+    transform: translateY(-0.5px);
+}
+
+.sponsor-banner-link:hover .sponsor-banner-domain {
+    background: rgba(51, 175, 179, 0.2);
+    border-color: rgba(51, 175, 179, 0.6);
+    color: #d8fafb;
+}
+
+/* ==========================================================================
    Header & Navigation
    ========================================================================== */
 header {
@@ -2466,6 +2542,11 @@ footer.site-footer > span,
     color: var(--ink-muted);
 }
 
+footer.site-footer > span strong {
+    color: var(--ink-primary);
+    font-weight: 600;
+}
+
 footer.site-footer > span a {
     color: var(--ink-secondary);
     text-decoration: underline;
@@ -2888,6 +2969,7 @@ footer.site-footer > span a:hover {
 }
 
 @media (max-width: 1050px) {
+    .sponsor-banner,
     header,
     .hero,
     .review,
@@ -2929,6 +3011,10 @@ footer.site-footer > span a:hover {
 }
 
 @media (max-width: 720px) {
+    .sponsor-banner {
+        padding: 0.5rem 1.125rem;
+    }
+
     header {
         padding: 0.875rem 1.125rem;
     }

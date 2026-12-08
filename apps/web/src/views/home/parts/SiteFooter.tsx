@@ -15,11 +15,11 @@ export function SiteFooter({ appVersion = '2.0.0' }: SiteFooterProps) {
             <span>
                 An independent fan project. Not affiliated with ppy or osu!.
                 <br />
-                Having trouble? Contact{' '}
-                <a href="https://x.com/ronaldonater" target="_blank" rel="noopener noreferrer">
-                    @ronaldonater
-                </a>{' '}
-                on Twitter.
+                For any questions, contact <strong>kotrik</strong> on Discord or{' '}
+                <a href="https://x.com/kotrik0" target="_blank" rel="noopener noreferrer">
+                    x.com/kotrik0
+                </a>
+                .
             </span>
             <span className="footer-meta">
                 <span className="footer-love">

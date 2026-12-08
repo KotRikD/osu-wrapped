@@ -10,6 +10,7 @@ import { HeroSection } from '../parts/HeroSection';
 import { ReviewSection } from '../parts/ReviewSection';
 import { SiteFooter } from '../parts/SiteFooter';
 import { SiteHeader } from '../parts/SiteHeader';
+import { SponsorBanner } from '../parts/SponsorBanner';
 import { WrappedModals } from '../parts/WrappedModals';
 
 export interface HomePageViewProps {
@@ -127,6 +128,7 @@ export function HomePageView({
 
     return (
         <>
+            <SponsorBanner />
             <SiteHeader
                 owner={Boolean(release?.owner)}
                 connected={shell.connected}

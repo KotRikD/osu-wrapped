@@ -19,8 +19,23 @@ const CREDIT_SECTIONS: ReadonlyArray<CreditSection> = [
         entries: [
             {
                 name: 'ronaldonater',
-                note: 'Design, development, animations, and the osu! Wrapped experience.',
+                note: 'Original author — design, development, animations, and the osu! Wrapped experience.',
                 url: 'https://ronaldonater.com/'
+            },
+            {
+                name: 'kotrik',
+                note: 'Fork maintainer. For any questions or issues, reach out to kotrik on Discord or x.com/kotrik0.',
+                url: 'https://x.com/kotrik0'
+            }
+        ]
+    },
+    {
+        title: 'Sponsored by',
+        entries: [
+            {
+                name: 'play-osu.pro',
+                note: 'Supporting this osu! Wrapped fork.',
+                url: 'https://lazer.play-osu.pro'
             }
         ]
     },
