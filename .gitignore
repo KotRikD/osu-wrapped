@@ -1,6 +1,13 @@
 node_modules/
 dist/
+.next/
+.turbo/
+.cache/
+coverage/
 .netlify/
 .env
 .env.*
 !.env.example
+.superpowers/
+*.tsbuildinfo
+.tmp-*.log

@@ -2,6 +2,13 @@
 
 Release history moved from the README. See [README.md](README.md) for current setup and deployment instructions.
 
+## v2.0.0 updates
+
+- **BREAKING**: Migrated from Netlify Functions + vanilla JS to a Node.js 22 `pnpm` + Turborepo TypeScript monorepo (`packages/contracts`, `packages/domain`, `packages/db`, `apps/api`, `apps/web`).
+- Built private NestJS 11 API (`apps/api`) and BullMQ background worker with Drizzle ORM + PostgreSQL 17, dual Redis 7 (`redis-queue` + `redis-cache`), adaptive osu! API v2 rate limiter, SSE progress streaming, and internal scheduled global snapshots (replacing the external GitHub Actions cron workflow).
+- Built Next.js 16.5 (Turbopack) App Router frontend (`apps/web`) structured with Feature-Sliced Design (`shared`, `entities`, `features`, `widgets`, `views`, `app`) enforced by ESLint (`fsd/enforce-boundaries`), unified `<dialog>` session hook, shared recap blob cache, and server-side BFF proxy.
+- Added multi-stage Dockerfiles (`docker/api.Dockerfile`, `docker/web.Dockerfile`) and `docker-compose.prod.yml` ready for Dokploy / self-hosted deployment with private internal database and Redis networks.
+
 ## v1.2.25 updates
 
 - Keep older cached Wrap counter responses from clearing a newer site notice or overwriting the latest closure settings.

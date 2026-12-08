@@ -1,6 +1,0 @@
-import {randomBytes,createHash,createCipheriv,createDecipheriv} from 'node:crypto';
-function key(){const secret=process.env.SESSION_SECRET;if(!secret||secret.length<32)throw new Error('SESSION_SECRET must be at least 32 characters');return createHash('sha256').update(secret).digest();}
-export function seal(value){const iv=randomBytes(12);const c=createCipheriv('aes-256-gcm',key(),iv);const encrypted=Buffer.concat([c.update(JSON.stringify(value)),c.final()]);return Buffer.concat([iv,c.getAuthTag(),encrypted]).toString('base64url');}
-export function unseal(value){try{if(typeof value!=='string'||value.length>4096||!/^[A-Za-z0-9_-]+$/.test(value))return null;const b=Buffer.from(value,'base64url');const c=createDecipheriv('aes-256-gcm',key(),b.subarray(0,12));c.setAuthTag(b.subarray(12,28));const data=JSON.parse(Buffer.concat([c.update(b.subarray(28)),c.final()]).toString());return data && Number.isFinite(data.exp) && data.exp>Date.now()?data:null;}catch{return null;}}
-export function cookies(event){return Object.fromEntries((event.headers.cookie||'').split(';').map(s=>s.trim().split(/=(.*)/s).slice(0,2)));}
-export function cookie(name,value,age){const secure=process.env.OSU_REDIRECT_URI?.startsWith('https:');return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure?'; Secure':''}`;}

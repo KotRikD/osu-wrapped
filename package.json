@@ -1,23 +1,35 @@
 {
-  "name": "osu-wrapped-2026",
-  "version": "1.2.25",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
-    "preview": "vite preview",
-    "test": "node --test tests/*.test.mjs",
-    "dev:netlify": "node scripts/dev.mjs"
-  },
-  "devDependencies": {
-    "netlify-cli": "^27.14.1",
-    "vite": "^7.3.7"
-  },
-  "engines": {
-    "node": ">=22"
-  },
-  "dependencies": {
-    "@neondatabase/serverless": "^1.2.0"
-  }
+    "name": "osu-wrapped-2026",
+    "version": "2.0.0",
+    "private": true,
+    "type": "module",
+    "packageManager": "pnpm@12.21.0",
+    "engines": {
+        "node": ">=22.0.0"
+    },
+    "scripts": {
+        "build": "turbo run build",
+        "typecheck": "turbo run typecheck",
+        "test": "turbo run test",
+        "lint": "eslint .",
+        "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json}\"",
+        "prettier:ci": "prettier --check \"**/*.{ts,tsx,js,mjs,json}\"",
+        "verify": "pnpm run prettier:ci && pnpm run lint && pnpm run build && pnpm run typecheck && pnpm run test",
+        "dev": "turbo run dev dev:worker",
+        "db:generate": "pnpm --filter @osu-wrapped/db db:generate",
+        "db:migrate": "pnpm --filter @osu-wrapped/db db:migrate"
+    },
+    "devDependencies": {
+        "@eslint/js": "^9.25.0",
+        "@trivago/prettier-plugin-sort-imports": "^5.2.2",
+        "eslint": "^9.25.0",
+        "eslint-plugin-better-max-params": "^1.0.0",
+        "eslint-plugin-sonarjs": "^3.0.2",
+        "prettier": "^3.5.3",
+        "tsx": "^4.19.3",
+        "turbo": "^2.5.0",
+        "typescript": "^5.8.3",
+        "typescript-eslint": "^8.31.0",
+        "vitest": "^3.1.2"
+    }
 }

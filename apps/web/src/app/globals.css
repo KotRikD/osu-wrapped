@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+@import './wrapped.css';
+@import './design-system.css';
+
+@theme inline {
+    --color-canvas: #121017;
+    --color-surface: #1a1721;
+    --color-panel: #211d2a;
+    --color-elevated: #2a2535;
+    --color-ink: #f5f2f7;
+    --color-muted: #aba2b8;
+    --color-pink: #ff66ab;
+    --color-lime: #9ee884;
+    --color-lavender: #ff85bc;
+    --color-night: #1a1721;
+    --color-global-bg: #1a1721;
+    --color-global-ink: #f5f2f7;
+    --color-sky: #ff85bc;
+    --color-gold: #ffd46b;
+    --color-focus: #ff85bc;
+    --font-sans: 'Torus', 'Segoe UI', system-ui, sans-serif;
+    --font-logo: 'Aller Logo', 'Torus', sans-serif;
+}
+
+@layer components {
+    .queue-transport-row {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0 4px;
+    }
+
+    .essential-choice-actions {
+        margin: 14px 0 6px;
+    }
+
+    .queue-demo-hint {
+        margin: 4px 0 12px;
+    }
+
+    .mapping-dashboard-showcase {
+        justify-content: space-between;
+    }
+
+    .mapping-showcase-link {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex: 1;
+        min-width: 0;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .mapping-showcase-link > img {
+        width: 110px;
+        height: 78px;
+        border-radius: 8px;
+        object-fit: cover;
+        flex: none;
+    }
+
+    .mapping-showcase-link > div {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 0;
+    }
+
+    .mapping-showcase-link:hover b {
+        text-decoration: underline;
+    }
+
+    .mapping-preview-btn {
+        align-self: center;
+        flex: none;
+        padding: 0.45rem 0.75rem;
+        font-size: 0.8125rem;
+    }
+
+    .global-dashboard .global-dashboard-milestone {
+        grid-column: 1 / -1;
+        order: 0;
+        display: grid;
+        grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .global-dashboard .global-dashboard-milestone p {
+        font-size: 0.9375rem;
+        line-height: 1.55;
+        margin: 0.5rem 0 0.75rem;
+        color: #cdc5d8;
+    }
+
+    .global-result-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.4rem;
+    }
+
+    .admin-tabs {
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .admin-validation-error {
+        margin: -0.375rem 0 0;
+        font-size: 0.8125rem;
+        color: #ffd0d6;
+    }
+
+    @media (max-width: 720px) {
+        .mapping-showcase-link {
+            gap: 12px;
+        }
+
+        .mapping-showcase-link > img {
+            width: 76px;
+            height: 64px;
+        }
+
+        .mapping-dashboard-showcase {
+            flex-wrap: wrap;
+        }
+
+        .global-dashboard .global-dashboard-milestone {
+            grid-template-columns: 110px minmax(0, 1fr);
+        }
+
+        .global-result-actions {
+            justify-content: center;
+        }
+    }
+}

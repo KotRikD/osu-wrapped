@@ -1,0 +1,175 @@
+# Production deployment for osu! Wrapped 2026 (Web + Internal API + BullMQ Worker + PostgreSQL 17 + Dual Redis)
+# Usage:
+#   1. Copy .env.example to .env and fill POSTGRES_PASSWORD, *_SECRET, OSU_CLIENT_ID, and OSU_CLIENT_SECRET.
+#   2. Set OSU_REDIRECT_URI=https://wrapped.kotworks.cyou/api/auth/callback in .env.
+#   3. Run: docker compose -f docker-compose.prod.yml up -d --build
+#   4. Route HTTPS traffic to the internal `web:3000` service (e.g., via Dokploy / Traefik; API :4000, Postgres, and Redis stay private).
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-osu_wrapped}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-osu_wrapped}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-osu_wrapped} -d ${POSTGRES_DB:-osu_wrapped}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  redis-queue:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_queue_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis-cache:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    image: ${API_IMAGE:-osu-wrapped-api:latest}
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: 4000
+      TRUST_PROXY: "true"
+      RUN_MIGRATIONS_ON_STARTUP: ${RUN_MIGRATIONS_ON_STARTUP:-true}
+      REQUIRE_INTERNAL_SECRET: "true"
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?Set INTERNAL_API_SECRET in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      CLUB_TRACKING_SECRET: ${CLUB_TRACKING_SECRET:?Set CLUB_TRACKING_SECRET in .env}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-osu_wrapped}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-osu_wrapped}
+      REDIS_HOST: redis-queue
+      REDIS_PORT: 6379
+      REDIS_CACHE_HOST: redis-cache
+      REDIS_CACHE_PORT: 6379
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
+      OSU_REDIRECT_URI: ${OSU_REDIRECT_URI:-https://wrapped.kotworks.cyou/api/auth/callback}
+      SITE_URL: ${SITE_URL:-https://wrapped.kotworks.cyou}
+      OWNER_OSU_USER_ID: ${OWNER_OSU_USER_ID:-7933825}
+      RELEASE_AT: ${RELEASE_AT:-2026-11-29T00:00:00.000Z}
+      WRAPPED_YEAR: ${WRAPPED_YEAR:-2026}
+      OSU_API_MAX_RPM: ${OSU_API_MAX_RPM:-60}
+      OSU_API_BURST: ${OSU_API_BURST:-30}
+      OSU_API_MIN_RPM: ${OSU_API_MIN_RPM:-30}
+      OSU_REPLAY_MAX_RPM: ${OSU_REPLAY_MAX_RPM:-10}
+      WRAP_WORKER_CONCURRENCY: ${WRAP_WORKER_CONCURRENCY:-2}
+      WRAP_CACHE_TTL_HOURS: ${WRAP_CACHE_TTL_HOURS:-24}
+      WRAP_REFRESH_COOLDOWN_MINUTES: ${WRAP_REFRESH_COOLDOWN_MINUTES:-15}
+      ATTR_CACHE_VERSION: ${ATTR_CACHE_VERSION:-v1}
+      MEDIA_CACHE_DIR: /app/.cache/media
+      WRAPPED_LOCAL_PLAYER_LOOKUP: ${WRAPPED_LOCAL_PLAYER_LOOKUP:-0}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_DEFAULT_PER_MIN: ${RATE_LIMIT_DEFAULT_PER_MIN:-120}
+    volumes:
+      - media_cache:/app/.cache/media
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health').then(async r=>process.exit(r.ok&&(await r.json()).status==='ok'?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    image: ${API_IMAGE:-osu-wrapped-api:latest}
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      RUN_MIGRATIONS_ON_STARTUP: "false"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-osu_wrapped}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-osu_wrapped}
+      REDIS_HOST: redis-queue
+      REDIS_PORT: 6379
+      REDIS_CACHE_HOST: redis-cache
+      REDIS_CACHE_PORT: 6379
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      CLUB_TRACKING_SECRET: ${CLUB_TRACKING_SECRET:?Set CLUB_TRACKING_SECRET in .env}
+      OWNER_OSU_USER_ID: ${OWNER_OSU_USER_ID:-7933825}
+      RELEASE_AT: ${RELEASE_AT:-2026-11-29T00:00:00.000Z}
+      WRAPPED_YEAR: ${WRAPPED_YEAR:-2026}
+      OSU_API_MAX_RPM: ${OSU_API_MAX_RPM:-60}
+      OSU_API_BURST: ${OSU_API_BURST:-30}
+      OSU_API_MIN_RPM: ${OSU_API_MIN_RPM:-30}
+      OSU_REPLAY_MAX_RPM: ${OSU_REPLAY_MAX_RPM:-10}
+      WRAP_WORKER_CONCURRENCY: ${WRAP_WORKER_CONCURRENCY:-2}
+      WRAP_CACHE_TTL_HOURS: ${WRAP_CACHE_TTL_HOURS:-24}
+      WRAP_REFRESH_COOLDOWN_MINUTES: ${WRAP_REFRESH_COOLDOWN_MINUTES:-15}
+      ATTR_CACHE_VERSION: ${ATTR_CACHE_VERSION:-v1}
+      MEDIA_CACHE_DIR: /app/.cache/media
+      WRAPPED_LOCAL_PLAYER_LOOKUP: ${WRAPPED_LOCAL_PLAYER_LOOKUP:-0}
+    volumes:
+      - media_cache:/app/.cache/media
+    command: ["node", "apps/api/dist/worker.js"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "const fs=require('node:fs');process.exit(fs.readFileSync('/proc/1/cmdline','utf8').includes('worker.js')?0:1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  web:
+    image: ${WEB_IMAGE:-osu-wrapped-web:latest}
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - "3000"
+    environment:
+      NODE_ENV: production
+      SITE_URL: ${SITE_URL:-https://wrapped.kotworks.cyou}
+      API_INTERNAL_URL: http://api:4000
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?Set INTERNAL_API_SECRET in .env}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_queue_data:
+  media_cache:
