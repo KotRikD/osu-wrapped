@@ -137,7 +137,12 @@ export class WrappedGenerationPipeline {
             stage: 'enrich',
             message: 'Enriching mapper credits, map dates, and tags...'
         });
-        const { scores: withOwners, total: ownerTotal } = await enrichScoreOwners(selected, deps);
+        const {
+            scores: withOwners,
+            total: ownerTotal,
+            rankedDateSetIds,
+            attemptedSetIds
+        } = await enrichScoreOwners(selected, deps);
         const alreadyDowngraded = await isDowngraded();
         const progress = createEnrichProgressEmitter((checks) =>
             this.emitStage(hooks, {
@@ -154,6 +159,7 @@ export class WrappedGenerationPipeline {
                 mode: payload.mode,
                 includeSkillsets: !alreadyDowngraded,
                 deps,
+                skipBatchSetIds: attemptedSetIds,
                 onProgress: progress.updateSets
             }),
             alreadyDowngraded
@@ -188,7 +194,9 @@ export class WrappedGenerationPipeline {
             user,
             enriched,
             ownerTotal,
-            totalSets: setsResult.totalSets,
+            totalSets: finalDowngraded
+                ? setsResult.totalSets + rankedDateSetIds.size
+                : setsResult.totalSets,
             attrTotal: finalDowngraded ? 0 : attrsResult.total,
             contextual
         };

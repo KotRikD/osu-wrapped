@@ -53,6 +53,10 @@ export interface CachedBeatmapset {
     tagsByDifficulty: Record<string, string[]>;
 }
 
+export interface CachedBeatmapsetRankedDate {
+    rankedDate: string | null;
+}
+
 export interface AttributeCacheKey {
     beatmapId: number;
     mode: GameMode;
@@ -77,6 +81,7 @@ export const wrapEventsChannel = (jobId: string): string => `wrap:events:${jobId
 export const wrapProgressKey = (jobId: string): string => `wrap:progress:${jobId}`;
 export const wrapDowngradeKey = (jobId: string): string => `wrap:downgrade:${jobId}`;
 export const beatmapsetCacheKey = (id: number): string => `osu:bms:${id}`;
+export const beatmapsetRankedDateCacheKey = (id: number): string => `osu:bms_date:${id}`;
 export const beatmapOwnersCacheKey = (id: number): string => `osu:bm_owners:${id}`;
 export const beatmapAttrCacheKey = (
     v: string,

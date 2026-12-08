@@ -1256,4 +1256,254 @@ describe('WrappedGenerationPipeline & WrappedGenerationProcessor', () => {
         expect(stored?.upgrade_scores).toHaveLength(6);
         expect(await h.queueRedis.get(wrapDowngradeKey(jobId))).toBeNull();
     });
+
+    it('reuses beatmapset.ranked_date from /beatmaps?ids[] batches in essential mode with 0 /beatmapsets/{id} calls and without poisoning full upgrade', async () => {
+        const scores = [
+            makeScore(1, {
+                mods: [{ acronym: 'HR' }],
+                beatmap: { id: 101, beatmapset_id: 500, mode: 'osu', difficulty_rating: 5 },
+                beatmapset: { id: 500, title: 'S1', artist: 'A1', creator: 'M1' }
+            }),
+            makeScore(2, {
+                mods: [{ acronym: 'DT' }],
+                beatmap: { id: 102, beatmapset_id: 501, mode: 'osu', difficulty_rating: 5.5 },
+                beatmapset: { id: 501, title: 'S2', artist: 'A2', creator: 'M2' }
+            })
+        ];
+        const beatmapsetCalls: number[] = [];
+        const batchCalls: number[][] = [];
+        const progressEvents: WrappedJobSseEvent[] = [];
+
+        const h = buildHarness({
+            fetchJsonImpl: async (path) => {
+                if (path === '/users/7933825/osu' || path === '/users/7933826/osu') {
+                    const uid = Number(path.split('/')[2]);
+                    return jsonRes(makeUser(uid, { user_achievements: [] }));
+                }
+                if (path.includes('/scores/best')) {
+                    return jsonRes(path.includes('offset=0') ? scores : []);
+                }
+                if (path.startsWith('/beatmaps?')) {
+                    const url = new URL(path, 'https://osu.ppy.sh/api/v2');
+                    const ids = url.searchParams.getAll('ids[]').map(Number);
+                    batchCalls.push(ids);
+                    return jsonRes({
+                        beatmaps: ids.map((id) => ({
+                            id,
+                            beatmapset_id: id === 101 ? 500 : 501,
+                            owners: [{ id: 10, username: 'BatchMapper' }],
+                            beatmapset: {
+                                id: id === 101 ? 500 : 501,
+                                ranked_date: id === 101 ? '2026-04-10T00:00:00Z' : null
+                            }
+                        }))
+                    });
+                }
+                if (path === '/beatmapsets/500' || path === '/beatmapsets/501') {
+                    const setId = Number(path.split('/').pop());
+                    beatmapsetCalls.push(setId);
+                    return jsonRes({
+                        id: setId,
+                        ranked_date: setId === 500 ? '2026-04-10T00:00:00Z' : null,
+                        related_tags: [{ id: 1, name: 'skillset/streams', ruleset_id: 0 }],
+                        beatmaps: [
+                            {
+                                id: setId === 500 ? 101 : 102,
+                                mode: 'osu',
+                                top_tag_ids: [{ tag_id: 1, count: 6 }]
+                            }
+                        ]
+                    });
+                }
+                if (path.endsWith('/attributes')) {
+                    return jsonRes({ attributes: { star_rating: 6.5 } });
+                }
+                if (path.includes('/beatmapsets/')) return jsonRes([]);
+                return jsonRes(null, 404);
+            }
+        });
+
+        // 1) Cold essential run: 1 batch /beatmaps?ids[], 0 individual /beatmapsets/{id} calls
+        const essential = await h.pipeline.execute(
+            { year: 2026, userId: 7933825, mode: 'osu', detail: 'essential' },
+            {
+                onProgress: async (e) => {
+                    progressEvents.push(e);
+                }
+            }
+        );
+        expect(essential.essentialsOnly).toBe(true);
+        expect(batchCalls).toEqual([[101, 102]]);
+        expect(beatmapsetCalls).toEqual([]);
+        expect(h.store.beatmapsets.size).toBe(0); // Not poisoned with partial tag-less entries
+        const computeEvent = progressEvents.find(
+            (e): e is Extract<WrappedJobSseEvent, { type: 'progress' }> =>
+                e.type === 'progress' && e.stage === 'compute'
+        );
+        expect(computeEvent?.checks?.find((c) => c.name === 'Ranked dates')).toEqual({
+            name: 'Ranked dates',
+            complete: true,
+            checked: 2,
+            total: 2
+        });
+
+        // 2) Second user essential run on the same maps: 0 /beatmaps? AND 0 /beatmapsets/{id} (Redis osu:bms_date hit)
+        batchCalls.length = 0;
+        const secondEssential = await h.pipeline.execute({
+            year: 2026,
+            userId: 7933826,
+            mode: 'osu',
+            detail: 'essential'
+        });
+        expect(secondEssential.essentialsOnly).toBe(true);
+        expect(batchCalls).toEqual([]);
+        expect(beatmapsetCalls).toEqual([]);
+
+        // 3) Upgrade run still fetches /beatmapsets/{id} cleanly to populate skillsets
+        const upgraded = await h.pipeline.execute({
+            year: 2026,
+            userId: 7933825,
+            mode: 'osu',
+            detail: 'full',
+            upgrade: true
+        });
+        expect(beatmapsetCalls.sort((a, b) => a - b)).toEqual([500, 501]);
+        expect(upgraded.skillsets.status).toBe('ready');
+        expect(upgraded.skillsets.rows[0]?.tag).toBe('skillset/streams');
+    });
+
+    it('batches missing ranked_date via /beatmaps?ids[] (1 rep beatmap per set, 50/batch) when owners are already cached in PG and Redis dates are cold', async () => {
+        // 61 scores across 60 unique beatmapsets (first two scores share set 5000)
+        const scores = Array.from({ length: 61 }, (_, i) => {
+            const setId = i < 2 ? 5000 : 5000 + i - 1;
+            return makeScore(i + 1, {
+                mods: [],
+                beatmap: { id: 8000 + i, beatmapset_id: setId, mode: 'osu', difficulty_rating: 5 },
+                beatmapset: { id: setId, title: `S${setId}`, artist: 'A', creator: 'M' }
+            });
+        });
+        const batchCalls: number[][] = [];
+        const beatmapsetCalls: number[] = [];
+
+        const h = buildHarness({
+            fetchJsonImpl: async (path) => {
+                if (path === '/users/7933825/osu') {
+                    return jsonRes(makeUser(7933825, { user_achievements: [] }));
+                }
+                if (path.includes('/scores/best')) {
+                    return jsonRes(path.includes('offset=0') ? scores : []);
+                }
+                if (path.startsWith('/beatmaps?')) {
+                    const url = new URL(path, 'https://osu.ppy.sh/api/v2');
+                    const ids = url.searchParams.getAll('ids[]').map(Number);
+                    batchCalls.push(ids);
+                    return jsonRes({
+                        beatmaps: ids.map((id) => {
+                            const idx = id - 8000;
+                            const setId = idx < 2 ? 5000 : 5000 + idx - 1;
+                            return {
+                                id,
+                                beatmapset_id: setId,
+                                owners: [{ id: 1, username: 'CachedOwner' }],
+                                beatmapset: { id: setId, ranked_date: '2026-02-01T00:00:00Z' }
+                            };
+                        })
+                    });
+                }
+                if (path.startsWith('/beatmapsets/5')) {
+                    beatmapsetCalls.push(Number(path.split('/').pop()));
+                    return jsonRes(null, 404);
+                }
+                if (path.includes('/beatmapsets/')) return jsonRes([]);
+                return jsonRes(null, 404);
+            }
+        });
+
+        // Pre-warm owners cache only (simulating PG owners hit after Redis expiry)
+        await h.cacheRepo.putBeatmapOwners(
+            new Map(scores.map((s) => [s.beatmap!.id!, [{ id: 1, username: 'CachedOwner' }]]))
+        );
+
+        const review = await h.pipeline.execute({
+            year: 2026,
+            userId: 7933825,
+            mode: 'osu',
+            detail: 'essential'
+        });
+
+        expect(review.essentialsOnly).toBe(true);
+        expect(beatmapsetCalls).toEqual([]);
+        expect(batchCalls.map((b) => b.length)).toEqual([50, 10]);
+    });
+
+    it('immediately aborts remaining /beatmapsets/{id} calls on mid-flight downgrade when ranked_date came from /beatmaps?ids[]', async () => {
+        const scores = Array.from({ length: 6 }, (_, idx) =>
+            makeScore(idx + 1, {
+                mods: [],
+                beatmap: {
+                    id: 300 + idx,
+                    beatmapset_id: 700 + idx,
+                    mode: 'osu',
+                    difficulty_rating: 5
+                },
+                // Deliberately omit ranked_date just like real osu! /scores/best responses
+                beatmapset: {
+                    id: 700 + idx,
+                    title: `S${idx}`,
+                    artist: `A${idx}`,
+                    creator: `M${idx}`
+                }
+            })
+        );
+        const jobId = wrapJobId(2026, 7933825, 'osu');
+        const beatmapsetCalls: number[] = [];
+
+        const h = buildHarness({
+            fetchJsonImpl: async (path) => {
+                if (path === '/users/7933825/osu') {
+                    return jsonRes(makeUser(7933825, { user_achievements: [] }));
+                }
+                if (path.includes('/scores/best')) {
+                    return jsonRes(path.includes('offset=0') ? scores : []);
+                }
+                if (path.startsWith('/beatmaps?')) {
+                    return jsonRes({
+                        beatmaps: scores.map((s) => ({
+                            id: s.beatmap!.id,
+                            beatmapset_id: s.beatmap!.beatmapset_id,
+                            owners: [{ id: 1, username: 'M1' }],
+                            beatmapset: {
+                                id: s.beatmap!.beatmapset_id,
+                                ranked_date: '2026-04-01T00:00:00Z'
+                            }
+                        }))
+                    });
+                }
+                if (path.startsWith('/beatmapsets/7')) {
+                    const id = Number(path.split('/').pop());
+                    beatmapsetCalls.push(id);
+                    await h.queueRedis.set(wrapDowngradeKey(jobId), '1', 'EX', 3600);
+                    return jsonRes({
+                        id,
+                        ranked_date: '2026-04-01T00:00:00Z',
+                        related_tags: [],
+                        beatmaps: []
+                    });
+                }
+                if (path.includes('/beatmapsets/')) return jsonRes([]);
+                return jsonRes(null, 404);
+            }
+        });
+
+        const review = await h.pipeline.execute({
+            year: 2026,
+            userId: 7933825,
+            mode: 'osu',
+            detail: 'full'
+        });
+
+        expect(beatmapsetCalls.length).toBeLessThan(scores.length);
+        expect(review.essentialsOnly).toBe(true);
+        expect(review.skillsets.status).toBe('skipped');
+    });
 });

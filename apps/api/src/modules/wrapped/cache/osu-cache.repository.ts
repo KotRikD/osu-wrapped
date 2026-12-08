@@ -41,7 +41,9 @@ import {
 import {
     queryPgAttributes,
     queryPgBeatmapOwners,
-    queryPgBeatmapsets
+    queryPgBeatmapsets,
+    readCachedRankedDates,
+    writeCachedRankedDates
 } from './osu-cache.helpers.js';
 
 export {
@@ -132,6 +134,12 @@ export class OsuCacheRepository {
             BEATMAPSET_REDIS_TTL_SEC
         );
     }
+
+    getBeatmapsetRankedDates = (ids: number[]): Promise<Map<number, string | null>> =>
+        readCachedRankedDates(this.cache, ids);
+
+    putBeatmapsetRankedDates = (entries: Map<number, string | null>): Promise<void> =>
+        writeCachedRankedDates(this.cache, entries);
 
     async getBeatmapOwners(ids: number[]): Promise<Map<number, OsuBeatmapOwner[]>> {
         const keyed = await this.readThrough<number, OsuBeatmapOwner[]>({

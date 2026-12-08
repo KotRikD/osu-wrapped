@@ -7,12 +7,17 @@ import {
 } from '@osu-wrapped/db';
 import {
     type AttributeCacheKey,
+    BEATMAPSET_REDIS_TTL_SEC,
     type CachedAttribute,
     type CachedBeatmapset,
+    type CachedBeatmapsetRankedDate,
+    type ResilientRedisCache,
     beatmapAttrCacheKey,
     beatmapOwnersCacheKey,
     beatmapsetCacheKey,
+    beatmapsetRankedDateCacheKey,
     formatAttributeLookupKey,
+    isPositiveInt,
     normalizeTagsPayload
 } from '../wrapped.constants.js';
 
@@ -81,4 +86,39 @@ export async function queryPgAttributes(
             };
         })
         .filter((item) => missingSet.has(item.id));
+}
+
+export async function readCachedRankedDates(
+    cache: ResilientRedisCache,
+    ids: number[]
+): Promise<Map<number, string | null>> {
+    const unique = [...new Set(ids.filter(isPositiveInt))];
+    const result = new Map<number, string | null>();
+    if (!unique.length) return result;
+    const hits = await Promise.all(
+        unique.map((id) =>
+            cache.getJson<CachedBeatmapsetRankedDate>(beatmapsetRankedDateCacheKey(id))
+        )
+    );
+    unique.forEach((id, i) => {
+        const hit = hits[i];
+        if (hit && Object.hasOwn(hit, 'rankedDate')) result.set(id, hit.rankedDate);
+    });
+    return result;
+}
+
+export async function writeCachedRankedDates(
+    cache: ResilientRedisCache,
+    entries: Map<number, string | null>
+): Promise<void> {
+    if (!entries.size) return;
+    await Promise.all(
+        [...entries.entries()].map(([id, rankedDate]) =>
+            cache.setJson(
+                beatmapsetRankedDateCacheKey(id),
+                { rankedDate } satisfies CachedBeatmapsetRankedDate,
+                BEATMAPSET_REDIS_TTL_SEC
+            )
+        )
+    );
 }

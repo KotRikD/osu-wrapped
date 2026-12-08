@@ -137,6 +137,30 @@ describe('OsuCacheRepository & WrappedReviewRepository', () => {
         expect(afterSevenDays.size).toBe(0);
     });
 
+    it('caches beatmapset ranked dates (including explicit null) in Redis without polluting PG osu_beatmapset_cache', async () => {
+        const store = createInMemoryWrappedDb();
+        const redis = new InMemoryRedis();
+        const repo = new OsuCacheRepository(store.db, redis.asRedis(), createConfig());
+
+        await repo.putBeatmapsetRankedDates(
+            new Map([
+                [301, '2026-03-15T00:00:00.000Z'],
+                [302, null]
+            ])
+        );
+
+        const dates = await repo.getBeatmapsetRankedDates([301, 302, 303]);
+        expect(dates.get(301)).toBe('2026-03-15T00:00:00.000Z');
+        expect(dates.has(302)).toBe(true);
+        expect(dates.get(302)).toBeNull();
+        expect(dates.has(303)).toBe(false);
+        expect(store.beatmapsets.size).toBe(0);
+        expect((await repo.getBeatmapsets([301, 302])).size).toBe(0);
+
+        await vi.advanceTimersByTimeAsync(6 * 3600 * 1000 + 1000);
+        expect((await repo.getBeatmapsetRankedDates([301, 302])).size).toBe(0);
+    });
+
     it('batches beatmap owners in Redis (6h) and PG (14d) and supports partial Redis/PG splits', async () => {
         const store = createInMemoryWrappedDb();
         const redis = new InMemoryRedis();

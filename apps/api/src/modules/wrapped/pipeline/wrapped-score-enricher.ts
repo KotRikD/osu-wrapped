@@ -1,21 +1,19 @@
-import type {
-    GameMode,
-    OsuBeatmap,
-    OsuBeatmapOwner,
-    OsuBeatmapset,
-    OsuWrappedAttributes
-} from '@osu-wrapped/contracts';
+import type { GameMode, OsuBeatmapset, OsuWrappedAttributes } from '@osu-wrapped/contracts';
 import type { DomainScoreInput } from '@osu-wrapped/domain';
 import type { AppConfig } from '../../../common/env/config.js';
 import type { OsuClientService } from '../../osu-api/osu-client.service.js';
-import type { OsuCacheRepository } from '../cache/osu-cache.repository.js';
+import type { CachedBeatmapset, OsuCacheRepository } from '../cache/osu-cache.repository.js';
 import {
     DEFAULT_ATTR_CACHE_VERSION,
     formatAttributeLookupKey,
     isPositiveInt,
-    runPooled,
-    throwIfAborted
+    runPooled
 } from '../wrapped.constants.js';
+import {
+    attachRankedDateToScore,
+    enrichScoreOwners,
+    resolveMissingRankedDatesByBatch
+} from './wrapped-beatmap-batch.helpers.js';
 import { buildUpstreamHttpError } from './wrapped-contextual.helpers.js';
 import {
     applyBeatmapsetToScore,
@@ -23,7 +21,8 @@ import {
     parseBeatmapsetCacheEntry
 } from './wrapped-enrichment.helpers.js';
 
-const OWNERS_BATCH_SIZE = 50;
+export { enrichScoreOwners };
+
 const ENRICH_CONCURRENCY = 4;
 
 export interface EnrichDeps {
@@ -34,57 +33,42 @@ export interface EnrichDeps {
     isDowngraded?: () => Promise<boolean>;
 }
 
-export async function enrichScoreOwners(
-    scores: DomainScoreInput[],
-    deps: EnrichDeps
-): Promise<{ scores: DomainScoreInput[]; total: number }> {
-    const ids = [
-        ...new Set(
-            scores
-                .filter((s) => !Array.isArray(s.beatmap?.owners))
-                .map((s) => s.beatmap?.id ?? s.beatmap_id)
-                .filter(isPositiveInt)
-        )
-    ];
-    if (!ids.length) return { scores, total: 0 };
-    const cached = await deps.cacheRepo.getBeatmapOwners(ids);
-    const missing = ids.filter((id) => !cached.has(id));
-    for (let i = 0; i < missing.length; i += OWNERS_BATCH_SIZE) {
-        throwIfAborted(deps.signal);
-        const batch = missing.slice(i, i + OWNERS_BATCH_SIZE);
-        const params = new URLSearchParams();
-        for (const id of batch) params.append('ids[]', String(id));
-        const res = await deps.osuClient.fetchJson<{ beatmaps?: OsuBeatmap[] }>(
-            `/beatmaps?${params.toString()}`,
-            { lane: 'player', signal: deps.signal }
-        );
-        if (res.status < 200 || res.status >= 300 || !Array.isArray(res.data?.beatmaps)) {
-            throw buildUpstreamHttpError(res.status, 'Unable to fetch beatmap owners.');
-        }
-        const byId = new Map(
-            res.data.beatmaps.filter((m) => isPositiveInt(m.id)).map((m) => [m.id!, m])
-        );
-        const batchMap = new Map<number, OsuBeatmapOwner[]>();
-        for (const id of batch) {
-            const row = byId.get(id);
-            if (row && !Array.isArray(row.owners)) continue;
-            const list = (row?.owners ?? []).filter(
-                (o): o is OsuBeatmapOwner => isPositiveInt(o?.id) && typeof o?.username === 'string'
+async function fetchBeatmapsetsById(opts: {
+    setIds: number[];
+    deps: EnrichDeps;
+    cached: Map<number, CachedBeatmapset>;
+    abortOnDowngrade: boolean;
+    onFetched: () => void;
+}): Promise<boolean> {
+    let downgraded = false;
+    await runPooled(
+        opts.setIds,
+        ENRICH_CONCURRENCY,
+        async (setId) => {
+            if (opts.abortOnDowngrade && (downgraded || (await opts.deps.isDowngraded?.()))) {
+                downgraded = true;
+                return;
+            }
+            const res = await opts.deps.osuClient.fetchJson<OsuBeatmapset>(
+                `/beatmapsets/${setId}`,
+                {
+                    lane: 'player',
+                    coalesceKey: `beatmapset:${setId}`,
+                    apiVersion: '20220705',
+                    signal: opts.deps.signal
+                }
             );
-            batchMap.set(id, list);
-            cached.set(id, list);
-        }
-        await deps.cacheRepo.putBeatmapOwners(batchMap);
-    }
-    return {
-        total: ids.length,
-        scores: scores.map((s) => {
-            if (Array.isArray(s.beatmap?.owners)) return s;
-            const bmId = s.beatmap?.id ?? s.beatmap_id;
-            const owners = isPositiveInt(bmId) ? cached.get(bmId) : undefined;
-            return owners ? { ...s, beatmap: { ...s.beatmap, owners } } : s;
-        })
-    };
+            const entry = parseBeatmapsetCacheEntry(setId, res.status, res.data);
+            if (!entry) {
+                throw buildUpstreamHttpError(res.status, 'Unable to fetch beatmapset metadata.');
+            }
+            await opts.deps.cacheRepo.putBeatmapset(entry);
+            opts.cached.set(setId, entry);
+            opts.onFetched();
+        },
+        opts.deps.signal
+    );
+    return downgraded;
 }
 
 export async function enrichScoreBeatmapsets(opts: {
@@ -92,9 +76,10 @@ export async function enrichScoreBeatmapsets(opts: {
     mode: GameMode;
     includeSkillsets: boolean;
     deps: EnrichDeps;
+    skipBatchSetIds?: ReadonlySet<number>;
     onProgress?: (checked: number, total: number) => void;
 }): Promise<{ scores: DomainScoreInput[]; totalSets: number }> {
-    const { scores, mode, includeSkillsets, deps, onProgress } = opts;
+    const { scores, mode, includeSkillsets, deps, skipBatchSetIds, onProgress } = opts;
     const setIds = [
         ...new Set(
             scores
@@ -116,44 +101,72 @@ export async function enrichScoreBeatmapsets(opts: {
     );
     const cached = await deps.cacheRepo.getBeatmapsets(setIds);
     const missing = setIds.filter((id) => !cached.has(id));
-    let completedSets = setIds.length - missing.length;
-    onProgress?.(completedSets, setIds.length);
-    let downgraded = false;
-    await runPooled(
-        missing,
-        ENRICH_CONCURRENCY,
-        async (setId) => {
-            if (!neededForDate.has(setId) && (downgraded || (await deps.isDowngraded?.()))) {
-                downgraded = true;
-                return;
-            }
-            const res = await deps.osuClient.fetchJson<OsuBeatmapset>(`/beatmapsets/${setId}`, {
-                lane: 'player',
-                coalesceKey: `beatmapset:${setId}`,
-                apiVersion: '20220705',
-                signal: deps.signal
-            });
-            const entry = parseBeatmapsetCacheEntry(setId, res.status, res.data);
-            if (!entry)
-                throw buildUpstreamHttpError(res.status, 'Unable to fetch beatmapset metadata.');
-            await deps.cacheRepo.putBeatmapset(entry);
-            cached.set(setId, entry);
-            completedSets += 1;
-            onProgress?.(completedSets, setIds.length);
-        },
-        deps.signal
+    const cachedDates = await deps.cacheRepo.getBeatmapsetRankedDates(
+        missing.filter((id) => neededForDate.has(id))
     );
+    let completedSets = setIds.length - missing.length + (includeSkillsets ? 0 : cachedDates.size);
+    const advanceProgress = (delta = 1) => {
+        completedSets += delta;
+        onProgress?.(completedSets, setIds.length);
+    };
+    onProgress?.(completedSets, setIds.length);
+
+    let downgraded = false;
+    if (includeSkillsets) {
+        downgraded = await fetchBeatmapsetsById({
+            setIds: missing,
+            deps,
+            cached,
+            abortOnDowngrade: true,
+            onFetched: () => advanceProgress(1)
+        });
+    }
+    if (!includeSkillsets || downgraded) {
+        const remainingDateIds = [...neededForDate].filter(
+            (id) => !cached.has(id) && !cachedDates.has(id)
+        );
+        const batched = await resolveMissingRankedDatesByBatch({
+            scores,
+            missingSetIds: remainingDateIds,
+            skipSetIds: skipBatchSetIds,
+            deps,
+            onBatchResolved: (count) => advanceProgress(count)
+        });
+        for (const [id, date] of batched) cachedDates.set(id, date);
+        const fallbackIds = remainingDateIds.filter((id) => !cachedDates.has(id));
+        if (fallbackIds.length) {
+            await fetchBeatmapsetsById({
+                setIds: fallbackIds,
+                deps,
+                cached,
+                abortOnDowngrade: false,
+                onFetched: () => advanceProgress(1)
+            });
+        }
+    }
+
     const applySkillsets = includeSkillsets && !downgraded && !(await deps.isDowngraded?.());
     return {
         totalSets: applySkillsets ? setIds.length : neededForDate.size,
         scores: scores.map((score) => {
             const setId = score.beatmapset?.id ?? score.beatmap?.beatmapset_id;
-            return applyBeatmapsetToScore({
-                score,
-                cached: isPositiveInt(setId) ? cached.get(setId) : undefined,
-                mode,
-                includeSkillsets: applySkillsets
-            });
+            const cachedSet = isPositiveInt(setId) ? cached.get(setId) : undefined;
+            if (cachedSet) {
+                return applyBeatmapsetToScore({
+                    score,
+                    cached: cachedSet,
+                    mode,
+                    includeSkillsets: applySkillsets
+                });
+            }
+            if (
+                isPositiveInt(setId) &&
+                !Object.hasOwn(score.beatmapset ?? {}, 'ranked_date') &&
+                cachedDates.has(setId)
+            ) {
+                return attachRankedDateToScore(score, cachedDates.get(setId)!);
+            }
+            return score;
         })
     };
 }
